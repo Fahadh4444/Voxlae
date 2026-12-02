@@ -1,116 +1,93 @@
 "use client";
 
-/**
- * InfluencerSetupDialog — the static, blocking wizard that replaces the AI onboarding.
- *
- * Deliberately short: name, niche and an optional focus — exactly what influencer search shows brands.
- * (It used to also collect the Creator Plan questionnaire; that feature was removed, and the fields
- * went with it rather than asking creators for answers nothing reads.) On finish it saves the basics,
- * which flips INFLUENCER → ACTIVE and unlocks the app.
- */
+import { useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { completeInfluencerSetup } from '@/api/services';
+import { useUser } from '@/context/UserContext';
+import VoxlaeLogo from '../common/VoxlaeLogo';
+import ContentCategorySelect, { OTHER_CATEGORY } from './ContentCategorySelect';
+import '../../styles/pages/CreatorOnboarding.css';
 
-import React, { useMemo, useState } from 'react';
-import { completeInfluencerSetup } from '../../api/services';
-import { useUser } from '../../context/UserContext';
-import { useUI } from '../../context/UIContext';
-import { NICHE_SUGGESTIONS } from '../../data/profileOptions';
-import Autocomplete from '../common/Autocomplete';
-import SetupWizard, { WizardStep } from './SetupWizard';
-import '../../styles/components/SetupWizard.css';
-
-interface Props {
-  onDone: () => void;
-}
-
-const InfluencerSetupDialog: React.FC<Props> = ({ onDone }) => {
-  const { user, refreshUserProfile } = useUser();
-  const { showToast } = useUI();
-
-  // Name + niche feed influencer search.
+/** One short introduction before entering the shared creator workspace. */
+export default function InfluencerSetupDialog({ onDone }: { onDone: () => void }) {
+  const { user, logout, refreshUserProfile } = useUser();
+  const router = useRouter();
   const [name, setName] = useState(user?.name || '');
-  const [niche, setNiche] = useState('');
-  const [focus, setFocus] = useState('');
-
+  const [category, setCategory] = useState('');
+  const [customCategory, setCustomCategory] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0] || '').join('').toUpperCase() || 'V';
 
-  const handleFinish = async () => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting) return;
+    const niche = (category === OTHER_CATEGORY ? customCategory : category).trim();
+    if (!name.trim() || !niche) {
+      setError('Add your name and content category to continue.');
+      document.getElementById(!name.trim() ? 'setup-name' : category === OTHER_CATEGORY ? 'setup-custom-category' : 'setup-category')?.focus();
+      return;
+    }
+    setError(null);
     setSubmitting(true);
     try {
-      await completeInfluencerSetup({
-        name: name.trim(),
-        nicheDomain: niche.trim(),
-        nicheSubdomain: focus.trim() || undefined,
-      });
-
-      await refreshUserProfile(); // picks up INFLUENCER -> ACTIVE, unlocks the app
-      showToast("You're all set — welcome to Voxlae!", 'success');
+      await completeInfluencerSetup({ name: name.trim(), nicheDomain: niche });
+      if (!(await refreshUserProfile())) {
+        setError('Your details are saved. Please try again to open your workspace.');
+        return;
+      }
       onDone();
-    } catch (err) {
-      console.error('[InfluencerSetup] failed:', err);
-      showToast('Could not save your setup. Please try again.', 'error');
+    } catch {
+      setError('We couldn’t save your details. Please try again.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const steps: WizardStep[] = useMemo(() => [
-    {
-      title: 'About you',
-      subtitle: 'The basics so we can tailor Voxlae to your world.',
-      canProceed: !!name.trim() && !!niche.trim(),
-      requiredHint: 'Add your name and niche to continue.',
-      content: (
-        <div className="setup-field-stack">
-          <div className="setup-field">
-            <label className="setup-field__label" htmlFor="setup-name">Your name</label>
-            <input
-              id="setup-name"
-              className="setup-field__input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Fahad"
-              maxLength={120}
-              autoFocus
-            />
+  return (
+    <div className="creator-onboarding">
+      <header className="creator-onboarding__header">
+        <VoxlaeLogo size={32} darkMode />
+        <button type="button" onClick={() => { logout(); router.replace('/signin'); }} disabled={submitting}>Log out</button>
+      </header>
+      <main className="creator-onboarding__main">
+        <div className="creator-onboarding__card">
+          <div className="creator-onboarding__welcome">
+            <div className="creator-onboarding__heading">
+              <div className="creator-onboarding__avatar" aria-hidden="true">{initials}<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3L12 3Z" /></svg></span></div>
+              <div><span className="creator-onboarding__eyebrow">YOUR NEXT CHAPTER</span><h1>Make it yours.</h1></div>
+            </div>
+            <p className="creator-onboarding__intro">A little about you. A space for everything you create.</p>
           </div>
-
-          <Autocomplete
-            label="Your niche"
-            value={niche}
-            onChange={setNiche}
-            suggestions={NICHE_SUGGESTIONS}
-            placeholder="e.g. Tech, Fitness, Comedy…"
-            hint="Pick the closest — or type your own. This is how brands and clients find you."
-          />
-
-          <div className="setup-field">
-            <label className="setup-field__label" htmlFor="setup-focus">
-              Your focus <span className="setup-field__opt">optional</span>
-            </label>
-            <input
-              id="setup-focus"
-              className="setup-field__input"
-              value={focus}
-              onChange={(e) => setFocus(e.target.value)}
-              placeholder="e.g. AI tools, home workouts, street food"
-              maxLength={120}
-            />
+          <div className="creator-onboarding__body">
+          <form onSubmit={handleSubmit} aria-busy={submitting}>
+            <div className="creator-onboarding__field">
+              <label htmlFor="setup-name">Your name</label>
+              <div className="creator-onboarding__control">
+              <svg className="creator-onboarding__field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></svg>
+              <input id="setup-name" name="name" autoComplete="name" value={name} maxLength={120} required disabled={submitting} placeholder="What should we call you?" onChange={(event) => { setName(event.target.value); setError(null); }} />
+              </div>
+            </div>
+            <div className="creator-onboarding__field">
+              <label htmlFor="setup-category">What do you create?</label>
+              <ContentCategorySelect value={category} disabled={submitting} invalid={Boolean(error && !category)} onChange={(value) => { setCategory(value); setError(null); }} />
+              <p id="setup-category-hint">Choose the closest fit, or add your own.</p>
+            </div>
+            {category === OTHER_CATEGORY && <div className="creator-onboarding__field">
+              <label htmlFor="setup-custom-category">Your content category</label>
+              <input id="setup-custom-category" name="customCategory" value={customCategory} maxLength={120} required disabled={submitting} placeholder="e.g. Sustainable living" onChange={(event) => { setCustomCategory(event.target.value); setError(null); }} />
+            </div>}
+            {error && <p id="setup-error" className="creator-onboarding__error" role="alert">{error}</p>}
+            <button className="creator-onboarding__submit" type="submit" disabled={submitting}>{submitting ? 'Opening your workspace…' : 'Continue to workspace'}<span aria-hidden="true">→</span></button>
+          </form>
+          <div className="creator-onboarding__next">
+            <div className="creator-onboarding__platforms" aria-hidden="true"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.5 6.5h.01" /></svg></span></div>
+            <div><strong>Next, make your workspace yours.</strong><p>Create your Store or connect Instagram when you’re ready.</p></div>
+          </div>
           </div>
         </div>
-      ),
-    },
-  ], [name, niche, focus]);
-
-  return (
-    <SetupWizard
-      title="Let's get you set up"
-      description="One quick step — this is how brands and clients find you."
-      steps={steps}
-      submitting={submitting}
-      onFinish={handleFinish}
-      finishLabel="Enter Voxlae"
-    />
+      </main>
+      <footer className="creator-onboarding__footer">Your content. Your community. Your next chapter.</footer>
+    </div>
   );
-};
-
-export default InfluencerSetupDialog;
+}

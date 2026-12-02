@@ -1,5 +1,7 @@
 # Handover — things only you can do
 
+> Historical migration/operations notes from September–October 2026. For the November creator-business pivot and current founder decisions, read [PROJECT_MEMORY.md](PROJECT_MEMORY.md) first. Environment, role, AI, deployment and verification claims below may be outdated. This document does not authorize deployment or production changes.
+
 Everything in this file needs your credentials, your accounts, or your decision. Nothing here is
 blocked on more code.
 

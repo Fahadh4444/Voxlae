@@ -11,6 +11,14 @@ import type { NextConfig } from "next";
  * proxied to a Spring that no longer exists, producing a slow gateway error instead of an immediate
  * 404, and hiding exactly the kind of gap that seam existed to surface.
  */
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  async headers() {
+    const privateRoutes = ['/signup', '/signin', '/email-verification', '/select-role', '/account', '/admin/:path*', '/influencer/:path*', '/brand/:path*', '/freelancer/:path*', '/f/:path*'];
+    return [
+      ...privateRoutes.map(source => ({ source, headers: [{ key: 'X-Robots-Tag', value: 'noindex, follow' }] })),
+      ...(process.env.VERCEL_ENV === 'preview' ? [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }] : []),
+    ];
+  },
+};
 
 export default nextConfig;

@@ -25,12 +25,6 @@ export type WaitlistStatus = "PENDING" | "APPROVED";
 
 const INVITE_TTL_DAYS = 14;
 
-/** Waitlist "who are you" → the Voxlae role it becomes. */
-const APP_ROLE: Record<WaitlistRole, Role> = {
-  CREATOR: "INFLUENCER",
-  BRAND: "BRAND",
-  FREELANCER: "FREELANCER",
-};
 const WAITLIST_ROLE: Partial<Record<string, WaitlistRole>> = {
   INFLUENCER: "CREATOR",
   BRAND: "BRAND",
@@ -153,7 +147,7 @@ async function entryById(
 ): Promise<{ email: string; role: WaitlistRole; status: WaitlistStatus; hasAccount: boolean } | null> {
   const rows = await db.execute<{ [key: string]: unknown }>(sql`
     SELECT w.email, w.role, w.status,
-           EXISTS (SELECT 1 FROM users u WHERE lower(u.email) = lower(w.email)) AS has_account
+           EXISTS (SELECT 1 FROM users u WHERE lower(u.email) = lower(w.email) AND u.email_verified = true) AS has_account
     FROM waitlist w WHERE w.id = ${id}
   `);
   const r = rows[0];
@@ -241,7 +235,7 @@ export async function lookupInvite(token: string): Promise<{ email: string; role
   const rows = await db.execute<{ [key: string]: unknown }>(sql`
     SELECT w.email, w.role, w.status, w.accepted_at,
            (w.invite_expires_at < now()) AS expired,
-           EXISTS (SELECT 1 FROM users u WHERE lower(u.email) = lower(w.email)) AS has_account
+           EXISTS (SELECT 1 FROM users u WHERE lower(u.email) = lower(w.email) AND u.email_verified = true) AS has_account
     FROM waitlist w WHERE w.invite_token_hash = ${hashToken(token)}
   `);
   const r = rows[0];
@@ -275,10 +269,8 @@ export async function claimWaitlistSpot(userId: number, email: string): Promise<
     const role = rows[0]?.role;
     if (!role) return null;
 
-    const held = await db.execute(sql`SELECT 1 FROM user_roles WHERE user_id = ${userId} LIMIT 1`);
-    if (held.length > 0) return null;
-    await addRole(userId, APP_ROLE[role]);
-    return APP_ROLE[role];
+    await addRole(userId, "INFLUENCER");
+    return "INFLUENCER";
   } catch (error) {
     console.error(`[waitlist] claiming spot for user ${userId} failed:`, error);
     return null;

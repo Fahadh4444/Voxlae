@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * AdminGuard — renders children only for admins; everyone else is sent home.
+ * AdminGuard — renders children only for admins; signed-out visitors go to sign-in, non-admin accounts go home.
  *
  * `isAdmin` arrives with /auth/me, after the cached session has already hydrated, so "not yet known"
  * (undefined) waits instead of redirecting — otherwise a refresh on an admin page would bounce the
@@ -16,7 +16,7 @@ const AdminGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isAuthenticated, isAuthLoading } = useUser();
 
   if (isAuthLoading) return null;
-  if (!isAuthenticated) return <Navigate to="/" replace />;
+  if (!isAuthenticated) return <Navigate to="/signin" replace />;
   if (user?.isAdmin === undefined) return null; // still waiting on /auth/me
   if (!user.isAdmin) return <Navigate to="/" replace />;
   return <>{children}</>;

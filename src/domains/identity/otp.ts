@@ -5,9 +5,8 @@ import { sendMail } from "@/lib/mailer";
 import { reserve } from "@/lib/ratelimit";
 
 /**
- * Email OTP issue + verify. Ports `EmailOtpService`, backed by the same `otp_codes` table (V17,
- * widened for `PASSWORD_RESET` by V30) so codes issued by Spring stay verifiable here and vice
- * versa during the switchover.
+ * Email OTP issue + verify. Password reset uses `otp_codes` (V17/V30); signup uses V51's
+ * challenge-bound credentials so an older unverified account cannot supply the password.
  *
  * Column names differ from the field names: the entity maps `email -> identifier`,
  * `otp -> code`, `verified -> used`. Those are the physical names and are used directly below.
@@ -185,4 +184,44 @@ export function maskEmail(email: string | null | undefined): string {
   if (!email || !email.includes("@")) return "***";
   const [local, domain] = email.split("@");
   return `${local.slice(0, Math.min(3, local.length))}***@${domain}`;
+}
+
+/** A signup code proves only the credentials attached to this browser's challenge. */
+export async function sendSignupChallenge(
+  email: string,
+  credentials: { passwordHash: string; name: string } | { challengeId: string },
+): Promise<{ challengeId: string; devOtp: string | null }> {
+  const quota = await reserve("otp-send:EMAIL", email, 6, 60 * 60 * 1000);
+  if (!quota.allowed) throw new InvalidOtpError("Too many code requests. Please try again later.");
+  const challengeId = "challengeId" in credentials ? credentials.challengeId : crypto.randomUUID();
+  const code = generateOtp();
+  const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60_000).toISOString();
+  await db.execute(sql`DELETE FROM signup_challenges WHERE expires_at < now()`);
+  if ("challengeId" in credentials) {
+    const updated = await db.execute(sql`
+      UPDATE signup_challenges SET code = ${code}, expires_at = ${expiresAt}
+      WHERE id = ${challengeId} AND email = ${email} AND expires_at > now()
+      RETURNING id
+    `);
+    if (!updated[0]) throw new InvalidOtpError("Signup expired. Please sign up again.");
+  } else {
+    await db.execute(sql`
+      INSERT INTO signup_challenges (id, email, name, password_hash, code, expires_at)
+      VALUES (${challengeId}, ${email}, ${credentials.name}, ${credentials.passwordHash}, ${code}, ${expiresAt})
+    `);
+  }
+  await sendMail({ to: email, subject: SUBJECTS.EMAIL, text: body(OTP_TYPE_EMAIL, code) });
+  return { challengeId, devOtp: devMode() ? code : null };
+}
+
+export async function reserveSignupVerification(email: string): Promise<void> {
+  const quota = await reserve("otp-verify:EMAIL", email, 10, 60 * 60 * 1000);
+  if (!quota.allowed) throw new InvalidOtpError("Too many incorrect attempts. Please try again later.");
+}
+
+/** Shared by signup and reset verification, without leaking comparison timing. */
+export function matchesOtp(given: string, expected: string): boolean {
+  const a = Buffer.from(given);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }

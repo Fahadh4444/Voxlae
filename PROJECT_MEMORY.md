@@ -1,0 +1,191 @@
+# Voxlae project memory
+
+Updated: **2 December 2026**. Read this before planning or changing the product.
+
+This is the durable handoff for the creator-business pivot. It records founder decisions and the implementation reached in this conversation. Current user instructions take precedence. Verify code and environment state before claiming something is running, tested, migrated, committed, or deployed. Update this file after material product decisions or completed work; link to detailed documents instead of duplicating them.
+
+## Product direction
+
+**Voxlae helps influencers and content creators turn their influence into their own business.** It is a creator business workspace, broader than a link-in-bio tool. The near-term product combines the existing Instagram DM automation tool with a customizable public Store. Native commerce and social scheduling are future work.
+
+- Global audience, including India; do not position the product as exclusive to one country.
+- One customer account type: creators/influencers. No customer role selection, account-type toggle, or switching between creator, brand, and freelancer workspaces.
+- Keep `INFLUENCER` internally for compatibility. Legacy routes/tables are not authorization to restore the retired multi-role product or delete old data.
+- **No AI product features.** Legacy code or AI SDK dependencies do not change that decision.
+- Keep the **original fox logo**. A logo redesign was tried and explicitly reverted; revisit only when asked.
+- Core message: **“Turn your influence into your own business.”** Do not reduce positioning to “one link in bio.”
+- Founder packaging direction: a Voxlae subscription should unlock the tools. **Do not market the creator utilities as free or as requiring no signup.** Pricing, billing integration and paid-entitlement enforcement remain unimplemented; current workspace authentication is not proof of a subscription.
+- SuperProfile is a reference for the Store workspace/customization, Wishlink for recommendation-oriented stores, and Topmate for future bookings/services. Build Voxlae's own coherent experience, not a visual clone.
+- TrustMRR and competitor research are research inputs, not verified revenue evidence. No competitor earnings, market size, pricing, or growth assumptions have been established here as facts.
+
+## Decisions and boundaries to preserve
+
+1. **Production release requested on 2 December 2026:** the founder authorized raising and merging a PR to the production repository/branch, then verifying hosting and Supabase with Ego Lite. Before that request, this pivot and its migrations were local only. The verified deployment target is `Fahadh4444/Voxlae` → `prod` → Vercel (`voxlae.com`); Cloudflare was the founder’s guess, while observed public DNS uses Hostinger nameservers. Treat release preparation, successful migrations, merged PR and live verification as separate states. See [release record](docs/releases/2026-12-02.md). Future releases still need their own authorization.
+2. **Preserve working Instagram DM functionality.** Do not change its engine, builder behavior, targets, delivery, OAuth, or webhooks as part of UI work. The connection card was restyled while retaining its existing connect navigation. A future behavior change needs its own explicit scope.
+3. **Discuss payments first.** The founder agreed that digital product selling and meeting bookings will follow the payments discussion and integration. No provider, payout design, fee, supported-country list, or currency coverage is approved yet.
+4. **Platform connections/scheduling are a later phase, after an approved deployment.** Target platforms: Instagram, Facebook, LinkedIn, and X. Existing Instagram connection functionality for DM must remain usable.
+5. **Mobile is a priority** for both the creator dashboard/editor and the audience-facing public store. Desktop and tablet must also work well.
+6. **Keep Overview and Settings discoverable.** Their removal was explicitly rejected. Admins also need Settings.
+7. The founder deferred broad regression/end-to-end testing while iterating. Use focused checks for the actual change; do not rerun all suites after every cosmetic edit. This does not mean full release validation is complete.
+8. Preserve unrelated/uncommitted work. The pivot currently spans many changed and new files; inspect Git state before working. Do not assume it has been committed or pushed.
+9. Local development should use **local PostgreSQL** and **port 3000**. Check actual configuration without printing credentials; never follow old instructions to test against production data blindly. Keep environment files and secrets out of Git and handoff documents.
+
+## Implemented in the new workspace
+
+### Authentication and onboarding
+
+- Dedicated `/signup` and `/signin` pages with the landing-page visual identity, email/password and Google authentication, email verification, and password recovery.
+- The official Google button now loads on demand with a visible loading state and a retryable error instead of leaving a blank gap. Retry retains entered form values.
+- Google Authorized JavaScript origins must match scheme, hostname, and port. `localhost` and `127.0.0.1` are different origins. A visible button does not prove a complete OAuth login works for every origin/account.
+- Normal signup/signin links need no `?role=CREATOR` parameter. `/select-role` redirects to the creator workspace.
+- Simple creator setup collects a prefilled name and content category, including an Other/custom option. A phone number and social connection are not required by this setup form.
+- Social accounts connect inside the workspace when needed.
+- **2 December security fixes (local):** signup credentials are bound to a per-tab verification challenge (V51), so an earlier unverified registration cannot supply the password for the verified owner. Verified Google/invite adoption handles untrusted preregistrations. Password changes/resets revoke refresh sessions under the same user lock used by login/rotation; password changes sign the current user out. Existing access JWTs retain their normal lifetime. Old pending verification screens must restart signup. See [reliability details](docs/reliability-and-activation.md).
+- V49 implements the single creator workspace and compatibility for existing role/session data. See [creator workspace details](docs/creator-workspace.md).
+
+### Overview, navigation, and Account
+
+- Navigation: **Overview, Store, Instagram DM, More tools, Settings**. Admin appears only for authorized users. The two additional helpers also have an entry on Overview; keep Store and DM as the primary product areas. The founder explicitly requested Store before Instagram DM; public navigation, workspace navigation, Overview cards/summary and footer follow that order. On narrow mobile navigation, More tools is shortened to Tools.
+- Overview now includes actual Store setup progress (claim address, add content, publish, copy link), with Instagram setup alongside it. Admins have a separate `/admin/activation` funnel report; copied links are sharing intent, not proof of visits.
+- Overview is a general workspace hub, not a page entirely promoting automation. DM and Store have equal visual priority, distinct orange/teal accents, matching CTA weight, and aligned content rows/buttons when adjacent. Leave room for future tools.
+- Desktop sidebar spacing below the fox/wordmark was tightened. Settings uses a centered, bounded page container with aligned heading, tabs, and panels rather than a narrow panel pinned to the left of a wider frame.
+- Account currently has **Profile, Security, Appearance** tabs: display-name editing, sign-in email, password management, app theme, sign-out, and account deletion.
+- Future Payments and Notifications tabs should be added when their behavior exists, not as inactive placeholders.
+- Admin is an additional permission determined by the exact, case-insensitive server `ADMIN_EMAILS` allowlist. Server authorization, not a browser flag, protects admin operations. Admin settings were not changed in this work; do not store allowed email addresses in this file.
+
+### Store v1
+
+- Four areas: **Editor, Appearance, Analytics, Settings**.
+- One Store per creator. Claim an available lowercase name, 3–30 letters/numbers/hyphens; public route `/s/name`. The public slug is fixed in v1, while display name is editable.
+- Add links, outbound product recommendations, and section/collection headings; edit, reorder, hide, or remove items. Profile/social links and avatar/cover/item images are supported through image URLs and local file selection with crop/zoom/position and compression. Inline JPEG/WebP output is bounded to 240 KiB per encoded image and 1,500,000 bytes per document; HTTP(S) image URLs remain available. Assets currently live in bounded JSONB snapshots, not a cloud media service.
+- **Product cards currently open external destinations.** Their price/action labels are descriptive. No native checkout, paid file delivery, orders, paid meeting booking, affiliate sales confirmation, or creator payouts are implemented by Store v1.
+- Appearance: **24 themes, three layouts, six font stacks, four corner styles, three link styles, three background treatments**, optional custom accent, and branding control. Shared renderer for preview and public Store.
+- SEO title/description, public metadata, and creator-controlled search visibility. Search eligibility additionally requires a verified email, a display name, a bio of at least 20 characters and three visible destination links/recommendations. The same policy powers page robots and sitemap entries; headings/hidden items do not count. This is a Voxlae quality policy, not a search-engine requirement or indexing guarantee. Smaller published Stores remain shareable.
+- Public Stores include escaped ProfilePage/Person and visible ItemList JSON-LD, publication-based sitemap dates, and a 1200×630 themed share card from published text at `/og/s/[slug]`. Cards never fetch arbitrary creator image URLs server-side and use no-store so unpublished content is not served from an image cache. Store missing/unpublished routes return real 404s; uppercase slugs use 308 redirects.
+- Private draft saving is separate from publication. Publishing copies a saved draft to a public snapshot; saving alone does not change the public page. Unpublishing retains content and analytics. Version checks reject stale writes. Incomplete unsaved text/URLs recover within the same browser tab. Stale recovery retains local content and offers explicit keep-local/load-latest/export choices. Inline validation opens/focuses the failing field; removal has one-item undo. Server saves/publication remain strict; this is not cloud autosave or cross-device version history.
+- Analytics: browser-session visits, distinct item clicks per session, visit-to-click rate, UTC daily activity, top content, source hostnames, and device categories over 7/30/90 days. **These are not verified sales/revenue or unique-person counts.** Editor previews do not track visits. Browser privacy controls/filters can reduce counts.
+- Public reads expose published content only. Owner operations derive ownership from authentication. Item destinations allow HTTP(S), and redirects look up a saved published item rather than accepting an arbitrary visitor-supplied destination.
+- V50 adds `creator_stores`, `store_visits`, and `store_clicks`, with RLS and cascading account deletion. V50 was applied locally during implementation; do not assume it exists in production.
+- Full API, data design, and publication rules: [Store scope and architecture](docs/creator-store-and-roadmap.md).
+
+### Mobile and accessibility work
+
+- Responsive dashboard/navigation, public store layouts, Account, onboarding, authentication, and verification screens; safe-area spacing and comfortable touch controls.
+- Mobile Store Save/Publish bar above bottom navigation; live preview in a dialog. Keyboard viewport handling is implemented, with real-device validation still needed.
+- Readable form inputs, visible focus, accessible verification-digit labels, reduced motion, and stronger default palette contrast.
+- Mobile public menu closes with Escape and restores toggle focus.
+- Design quality must suit each task; do not copy one card's styling everywhere or increase every font simply because the founder flagged small text. Public resources must match the landing-page standard. Navy and orange lead the new resource/tool UI, with warm neutral and soft blue supporting surfaces; avoid making a broad green palette a second brand. Existing Store teal accents remain secondary.
+- Research, observed checks, and remaining device/accessibility checks: [mobile UX review](docs/mobile-ux-review.md).
+
+## Reliability and activation follow-up — 2 December 2026
+
+Implemented **locally** following the improvement review:
+
+- Challenge-bound signup and password/session race fixes described above; V51 applied only to verified local PostgreSQL.
+- Store recovery/conflict handling, inline validation/focus, undo and compressed image selection/cropping; server request/document/image bounds and saved-document publication validation.
+- Actual Overview setup checklist and corrected onboarding next-step copy. Phone-sized caption preview cards now reserve space for the keyword badge so wrapped text remains readable. Signed-out protected/role/admin guards redirect to sign-in, preventing a password-change sign-out race from landing on Home. Auth-page and authenticated non-admin restrictions remain.
+- First-party activation milestones and server-authorized admin funnels (V52 applied locally). Only first timestamp, account ID and an allowed event name are stored; deletion cascades. Server milestones follow successful operations; browser submission is limited to a published Store link-copy intent. Measurement failures do not fail the product action. DM route instrumentation observes successful configuration; delivery, builder, OAuth exchange and webhook engines were not rewritten.
+- Reports use new account cohorts from the rollout timestamp and require ordered steps independently for Store and DM. New email accounts are created **after verification**; signup-form abandonment, signup-source attribution and historical backfills are not implemented. Counts are not revenue, deliveries or audience conversions.
+- `pnpm check`, `pnpm test`, `pnpm test:integration`, documented local setup, and `.github/workflows/checks.yml` for disposable-database migration/build/API verification. No new dependencies. Hosted Actions has not been run in this session.
+
+Design, limits, metric definitions, rollout and rollback notes: [reliability and activation details](docs/reliability-and-activation.md). Pricing, payment provider, entitlements and native commerce remain pending discussion; this request did not approve choosing them.
+
+## Future plan and dependencies
+
+### Weekly research and growth review
+
+The founder will share the same [Grok research URL](https://voxlae-com-seo-aeo-and-launch-growth-tyry.pages.grok.bot/) each week. Re-read the current report, compare it with the dated baseline, verify claims against code/primary sources, implement useful authorized fixes and update the ledger. This is not an automatic scheduled task. Workflow and prioritized remaining ideas: [weekly growth review](docs/weekly-growth-audit.md); first review: [12 November 2026](docs/audits/2026-11-12.md).
+
+Implemented locally from the first audit:
+
+- Homepage/FAQ/footer and default sharing copy now describe Instagram DM + the implemented Store; native commerce remains explicitly planned. Original fox and founder headline retained.
+- Product pages `/instagram-comment-to-dm`, `/link-in-bio-store`; sourced comparisons `/manychat-alternative`, `/linktree-alternative`, `/compare/voxlae-vs-linkdm`; practical guide `/guides/instagram-comment-to-dm`. Server HTML, per-route canonicals and share cards, sitemap and internal links are implemented. No competitor price superiority, free DM tier, reviews or outcome figures claimed.
+- Two browser-only, rule-based tools: caption templates and an engagement calculator. Following the founder's UI/packaging review, `/tools` and its two child pages are **public previews** with subscription positioning. Working forms are inside `/influencer/tools/comment-keyword-generator` and `/influencer/tools/engagement-rate-calculator`, under the existing creator workspace guard. No AI, scraping or provider calls. **Paid-entitlement checks and billing are still pending**; do not claim the guard verifies payment.
+- Public navigation is **Home, Store, Instagram DM, More tools, Compare**. Avoid the ambiguous labels Resources or Creator tools for only the two helpers. `/tools` is the caption-builder/engagement-calculator overview. `/compare` contains the three comparisons, with the setup guide as supporting help. `/guides` and `/resources` permanently redirect directly to `/compare`; the guide detail URL stays unchanged. Navbar Store and Instagram DM point to `/#creator-page` and `/#instagram-dm`, including from other pages. The detailed SEO product pages remain optional deep links rather than required navigation detours. Comparison pages promote Voxlae through its implemented creator workflow, Store, customization and publication controls. Competitor facts/sources and material limitations stay accurate; do not invent price/speed/feature advantages. No competitor recommendation sections or equally prominent competitor hero branding. Those pages now use illustrated product previews, comparison tables or a guide contents/step layout, with shared brand typography, navy/orange CTAs and FAQs. Tool forms use an editing/results workbench; the same components are reused inside the workspace.
+- The homepage preserves Store, DM, the creator journey and global audience sections before a smaller supporting captions/post-metrics section. The extra toolkit hero CTA was removed; no repeated TOOLKIT badge, free claims or toolkit-first product hierarchy. `/tools` and `/compare` are included in the sitemap. Home and the logo open the actual landing page even when signed in; the public homepage no longer uses PublicOnlyRoute. Signed-in visitors get a separate Open workspace action and the homepage CTA opens their workspace. Signin/signup guards are unchanged.
+- Legacy `/f/` profiles removed from the sitemap and marked noindex without deleting data. Auth/app routes have noindex headers; Vercel preview configuration excludes the entire preview. Robots allows crawlers to read noindex and keeps API/click redirect routes disallowed. Removed the root canonical inherited by unrelated pages.
+- Global Providers Suspense was narrowed to query-reading client pages so public Store 404/308 responses settle before a loading shell streams. No DM engine changes.
+- `scripts/audit-seo.mjs` records read-only live/local HTML/header snapshots for weekly comparison. `scripts/test-store-seo.mjs` covers publication/search eligibility and share cards using temporary local fixtures.
+
+Research corrections: Linktree already supports Instagram auto-replies, so DM + Store alone is not unique. The report's HTTP 500 did not reproduce; apex/www HTTP reached the HTTPS apex. Live production still served the old multi-role title/empty initial body on review. These local fixes have **not been deployed**. No search-engine submission, directory listing, social posting or outreach occurred. GSC/Bing ownership, real indexing, acquisition metrics and physical-device checks remain unverified.
+
+Retained ideas include a real template gallery, opt-in creator showcase/case studies, signup-source attribution, UTM/bio tools, selected launch directories and partnerships. They need validation or launch dependencies; the research's entire 30/60/90 plan is not approved implementation scope. The founder clarified **add research tools only if needed**: keep the current caption/calculator pair; the bio generator, remote link audit, affiliate disclosure templates and UTM builder remain proposals. IndexNow, referrals and premium entitlements are not implemented.
+
+### Next major discussion: payments
+
+Decide the payment provider and seller model before implementing commerce. Open questions: creator eligibility/onboarding, supported countries/currencies/payment methods, payout flow, platform fees, refunds/disputes, failed payments, tax responsibilities, and billing. UPI, international payments, and automated payouts are **not currently promised capabilities**.
+
+After discussion and integration:
+
+- **Digital products:** upload/storage, product details/pricing, checkout, server-verified payment, secure automatic delivery/access, order history, customer support/refunds. A product card alone is not a complete sales flow.
+- **Paid 1:1 meetings:** service/duration/pricing, availability, time zones, calendar sync/conflict prevention, payment, confirmed booking/meeting details, reminders, rescheduling/cancellation.
+
+### Later platform connections and scheduling
+
+Start after the founder-approved deployment. Instagram, Facebook, LinkedIn, and X need platform-specific OAuth/permissions, media validation, durable jobs, time zones, retries, and publish/error status. Do not label a draft calendar as live publishing. Historical decisions about the existing DM engine's queue/cron architecture do not automatically govern a new scheduling system; do not rewrite DM to build it.
+
+### Retained backlog, not committed launch scope
+
+- DM tracked links and source-to-click attribution.
+- Lead magnets, free resource delivery, email capture/contact lists and exports.
+- Paid plans, usage tracking, and billing.
+- Affiliate merchant integrations, confirmed orders, commission and payout ledgers. Existing affiliate URLs alone cannot verify commissions.
+- Further supported automation triggers/templates without AI.
+- Useful optional Instagram insights; YouTube connection/analytics are secondary and must not gate DM access.
+- Account Payments/Notifications as those workflows become real.
+
+The ordering beyond the explicit dependencies is open to founder discussion and creator feedback. Do not invent dates or treat the entire backlog as approved for immediate implementation.
+
+### Business and marketing still to decide
+
+The founder now wants a subscription that opens the tools; this is the current packaging direction. Prices, billing cycle, limits, provider and implementation have not been approved. Usage upgrades, transaction fees and affiliate partnerships are still ideas rather than approved pricing. Validate the first creator segment, differentiation, willingness to pay, and acquisition channels. Research should cite current evidence and separate facts from hypotheses.
+
+## Implementation map for future agents
+
+| Area | Starting points |
+| --- | --- |
+| Framework/version | `package.json`; installed Next guides under `node_modules/next/dist/docs/` |
+| Creator identity/access | `src/domains/identity/`, `src/lib/auth.ts`, `src/context/UserContext.tsx`, `src/utils/roleRoutes.ts` |
+| Signin/signup | `src/components/auth/AuthPage.tsx`, `src/components/common/AuthModal.tsx`, `src/components/common/GoogleSignInButton.tsx` |
+| Onboarding | `src/components/setup/InfluencerSetupDialog.tsx`, `ContentCategorySelect.tsx`, `RoleSetupGate.tsx` |
+| Dashboard | `src/views/Home/Home.tsx`, `src/styles/pages/WorkspaceHome.css` |
+| Layout/navigation | `src/components/layout/DashboardLayout.tsx`, `Sidebar.tsx`, their CSS, `src/styles/Mobile.css` |
+| Account | `src/views/AccountPage.tsx`, `src/styles/pages/Account.css` |
+| Existing DM engine/UI | `src/domains/automation/`, `src/components/automations/`, `src/views/AutomationsPage.tsx`; preserve behavior |
+| DM connection-card presentation | `src/components/automations/ConnectGate.tsx`, `src/styles/components/InstagramConnectCard.css` |
+| Store editor/client | `src/views/StorePage.tsx`, `src/api/store.ts`, `src/components/store/` |
+| Store server/public | `src/domains/store/`, `src/app/api/store/`, `src/app/s/[slug]/` |
+| Database | `db/migration/V49__single_creator_workspace.sql`, `V50__creator_stores.sql`, `src/db/schema.ts` |
+| Marketing copy/SEO | `src/app/page.tsx`, `src/views/Home.tsx`, `src/content/landing.ts`, `src/app/sitemap.ts` |
+| Marketing resources/tools | `src/content/marketing.ts`, `src/components/marketing/`, `src/app/tools/`, `src/styles/pages/Marketing.css` |
+| Store search/sharing | `src/domains/store/seo.ts`, `src/app/s/[slug]/page.tsx`, `src/app/og/s/[slug]/route.tsx` |
+| Reliability/auth/activation | `docs/reliability-and-activation.md`, `src/domains/activation/`, `src/app/admin/activation/`, `db/migration/V51__signup_challenges.sql`, `V52__creator_activation.sql` |
+| Weekly audit | `docs/weekly-growth-audit.md`, `docs/audits/`, `scripts/audit-seo.mjs`, `scripts/test-store-seo.mjs` |
+
+Stack: Next.js 16.3.5, React 19, TypeScript, PostgreSQL, Drizzle, Flyway, pnpm. Read installed framework documentation rather than relying on older Next conventions. Flyway owns migrations; `scripts/db.sh` reads `.env.local`. Verify the target before executing it. `NEXT_PUBLIC_*` configuration is compiled into browser builds; changing it requires rebuilding. Access-mode and automation feature flags still apply; verify current configuration without exposing values.
+
+## Verification and remaining work
+
+2 December verification: final `pnpm check` and production build passed. Full lint has zero errors and 163 remaining migration-debt warnings. Editor/route-guard regressions, auth security and creator-auth integration, Store persistence/SEO and activation checks passed against local targets. Security review caught and closed an extra in-flight old-password login race; deterministic regressions cover that and refresh-rotation/password changes. V51/V52 were applied locally; all 52 migrations also succeeded from empty in a disposable local database that was removed afterward.
+
+Browser checks used a temporary local account and separate production server: incomplete draft navigation recovery, invalid Save from Appearance returning focus to the Editor field, remove/undo, 409 export/keep-local and stale load-latest recovery, mobile crop/zoom/position/compression, publication/public image decoding, link-copy progress, admin funnel rendering and 390px overflow checks. The mobile caption illustration was checked at 320px after correcting its text/badge overlap. Password-change UI now lands on `/signin` with the token cleared; unauthenticated Store navigation also lands there. Seeded local verification (no outbound mail) completed the challenge-aware OTP screen and onboarding, recording verification/setup milestones. Real email/Google/Meta, physical-device keyboards and hosted CI execution remain unverified. Temporary fixtures and server are cleaned up after QA. No production changes or deployment.
+
+Historical checks from the implementation: builds and TypeScript passed; targeted lint had no errors (some existing effect warnings remain); local Store integration checks passed for ownership, name races, URL validation, stale saves, publication isolation, tracking deduplication, reports, unpublishing, and RLS. Browser checks covered representative mobile/desktop layouts and Google SDK blocked-download/retry recovery. These are recorded results, not tests rerun on every future checkout.
+
+Before release, complete the broader regression testing the founder deferred, physical iOS/Android keyboard checks, assistive-technology checks, real auth/email/platform integration checks as appropriate, and production configuration/migration review. Never claim a visible Google button proves a full account login or that a UI fixture proves live publishing/payment behavior.
+
+12 November audit verification: production build/TypeScript and targeted lint passed; new local Store SEO/publication tests and the existing Store persistence/security checks passed. Browser checks covered caption updates, calculator normal/zero/invalid inputs, desktop comparison layout and 390px mobile sizing with contained table scrolling. All eight new marketing/tool OG endpoints returned PNGs. Vercel preview noindex configuration was checked locally; no preview deployment was created. Evidence and remaining work are in the dated audit. These results do not replace deferred release, real-auth or physical-device testing.
+
+12 November UI follow-up: resource/tool redesign built and typechecked locally. Targeted lint had no errors and one existing Overview effect warning. Ten public resource/tool routes were checked at 320/390/768px with one H1 and no horizontal page overflow; all eleven sampled public pages returned 200 with canonicals and parseable emitted JSON-LD. Public tool pages contain no working input forms. Workspace caption editing/style changes and calculator 10%, zero and invalid cases worked; navigation Escape restores toggle focus. The explicit Home navigation was tested while signed in and stays on the landing page. `/resources` and `/guides` return 308 directly to `/compare`. Light/dark presentation was inspected. Cross-page Store/DM section links were browser-tested; the legacy ScrollToTop now skips hash navigation so it cannot override the target scroll. Home without a hash still returns to the top. Public tool and guide actions now send signed-in creators directly to the relevant workspace tool. These are UI checks, not verification of subscription access or production deployment.
+
+Do not advertise native checkout, paid meetings, payouts, scheduler publishing, or verified affiliate earnings as available today. Actual search indexing and live marketing output must be rechecked after a separately approved deployment.
+
+## Reading order and historical documents
+
+1. This file: current product direction, decisions, status, and backlog.
+2. [Creator workspace](docs/creator-workspace.md): identity/onboarding/migration detail.
+3. [Store and roadmap](docs/creator-store-and-roadmap.md): Store contracts and architecture.
+4. [Mobile UX review](docs/mobile-ux-review.md): research and verification scope.
+5. `HANDOVER.md` and older deployment documents: historical operational context, **not current product scope or authorization to deploy**. Recheck their environment and production-state claims before acting.
+
+When handing off: record what actually changed, what was verified, what remains open, and any founder decision. Keep pending ideas distinct from approved implementation; never include secrets or personal account details.

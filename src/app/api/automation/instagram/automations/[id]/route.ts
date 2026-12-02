@@ -1,3 +1,4 @@
+import { recordActivation } from '@/domains/activation/service';
 import { requireRole, toAuthErrorResponse } from "@/lib/auth";
 import { fail, ok } from "@/lib/api-response";
 import {
@@ -54,6 +55,7 @@ export async function PUT(request: Request, { params }: Ctx) {
     }
     const updated = await updateAutomation(claims.userId, id, body);
     if (!updated) return fail("not_found", "Automation not found", 404);
+    if (updated.enabled) await recordActivation(claims.userId,'automation_enabled');
     return ok(updated);
   } catch (error) {
     const response = toAuthErrorResponse(error);

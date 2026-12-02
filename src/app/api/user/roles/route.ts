@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ok, fail } from "@/lib/api-response";
 import { parseBody } from "@/lib/validate";
 import { requireAuth } from "@/lib/auth";
-import { ROLES, type Role } from "@/domains/identity/jwt";
+
 import {
   addRole,
   getUserRoles,
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
  * holding one would make the endpoint unreachable exactly when it is needed.
  */
 const schema = z.object({
-  role: z.enum(ROLES, { error: `role must be one of: ${ROLES.join(", ")}` }),
+  role: z.literal("INFLUENCER"),
 });
 
 export async function POST(request: Request) {
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   if (error) return error;
 
   try {
-    return ok(await addRole(claims.userId, data.role as Role));
+    return ok(await addRole(claims.userId, data.role));
   } catch (err) {
     if (err instanceof InvalidRoleError) return fail("INVALID_ROLE", err.message, 400);
     if (err instanceof UserNotFoundError) return fail("not_found", err.message, 404);

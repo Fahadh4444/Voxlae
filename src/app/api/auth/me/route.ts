@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { ok } from "@/lib/api-response";
 import { requireAuth } from "@/lib/auth";
 import { getMe } from "@/domains/identity/auth-service";
+import { signAccessToken } from "@/domains/identity/jwt";
 import { authErrorResponse } from "@/lib/auth-errors";
 import { ensureFreshTokens } from "@/domains/platform/ensure-token";
 import { captureTodayIfMissing } from "@/domains/platform/daily-snapshot";
@@ -29,6 +30,10 @@ export async function GET(request: Request) {
       await captureTodayIfMissing(claims.userId);
     });
 
+    // Upgrade an existing session to the single workspace without making the user log in again.
+    if (claims.activeRole !== "INFLUENCER" || claims.roles.length !== 1 || claims.roles[0] !== "INFLUENCER") {
+      return ok({ ...me, accessToken: await signAccessToken({ userId: claims.userId, email: claims.email, roles: ["INFLUENCER"], activeRole: "INFLUENCER" }) });
+    }
     return ok(me);
   } catch (error) {
     return authErrorResponse(error);

@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     return ok(null, "Setup complete");
   } catch (err) {
     if (err instanceof RoleNotAssignedError) {
-      return fail("validation_error", "User does not have the INFLUENCER role", 400);
+      return fail("validation_error", "Your workspace could not be found. Please sign in again.", 400);
     }
     if (err instanceof UserNotFoundError) return fail("not_found", err.message, 404);
     return unexpected(err);

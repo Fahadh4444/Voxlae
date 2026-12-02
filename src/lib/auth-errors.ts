@@ -10,6 +10,7 @@ import {
 import { InvalidOtpError } from "@/domains/identity/otp";
 import { InvalidGoogleTokenError } from "@/domains/identity/google-auth";
 import { AccessRestrictedError } from "@/domains/identity/access";
+import { UserNotFoundError } from "@/domains/identity/roles";
 import { InviteError } from "@/domains/waitlist";
 
 /**
@@ -22,7 +23,7 @@ import { InviteError } from "@/domains/waitlist";
  * flattened into a plausible-looking 400.
  */
 export function toAuthDomainError(error: unknown): NextResponse | null {
-  if (error instanceof AccountGoneError) {
+  if (error instanceof AccountGoneError || error instanceof UserNotFoundError) {
     return fail("unauthorized", error.message, 401);
   }
   if (error instanceof InvalidCredentialsError) {

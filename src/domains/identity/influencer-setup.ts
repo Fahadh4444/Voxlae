@@ -1,3 +1,4 @@
+import { recordActivation } from "@/domains/activation/service";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { activateRole, hasRole, RoleNotAssignedError } from "./roles";
@@ -43,16 +44,20 @@ export async function completeInfluencerSetup(
   }
 
   await db.transaction(async (tx) => {
+    // The short introduction edits only its visible fields. Keep optional profile
+    // details collected previously unless a caller explicitly submits a new value.
+    const fields = [
+      sql`name = ${setup.name.trim()}`,
+      sql`niche_domain = ${setup.nicheDomain.trim()}`,
+      sql`onboarding_completed = true`,
+    ];
+    if (setup.nicheSubdomain !== undefined) fields.push(sql`niche_subdomain = ${blankToNull(setup.nicheSubdomain)}`);
+    if (setup.primaryGoal !== undefined) fields.push(sql`primary_goal = ${blankToNull(setup.primaryGoal)}`);
+    if (setup.experienceLevel !== undefined) fields.push(sql`experience_level = ${setup.experienceLevel}`);
+    if (setup.postingFrequency !== undefined) fields.push(sql`posting_frequency = ${setup.postingFrequency}`);
+    if (setup.location !== undefined) fields.push(sql`location = ${blankToNull(setup.location)}`);
     await tx.execute(sql`
-      UPDATE users SET
-        name = ${setup.name.trim()},
-        niche_domain = ${setup.nicheDomain.trim()},
-        niche_subdomain = ${blankToNull(setup.nicheSubdomain)},
-        primary_goal = ${blankToNull(setup.primaryGoal)},
-        experience_level = ${setup.experienceLevel ?? null},
-        posting_frequency = ${setup.postingFrequency ?? null},
-        location = ${blankToNull(setup.location)},
-        onboarding_completed = true
+      UPDATE users SET ${sql.join(fields, sql`, `)}
       WHERE user_id = ${userId}
     `);
     await tx.execute(sql`
@@ -60,6 +65,7 @@ export async function completeInfluencerSetup(
       WHERE user_id = ${userId} AND role = 'INFLUENCER'
     `);
   });
+  await recordActivation(userId, 'setup_completed');
 }
 
 // Re-exported so the route imports one module. `activateRole` is used by the freelancer and brand

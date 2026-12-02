@@ -92,7 +92,7 @@ export async function requireRole(
   const permitted = Array.isArray(allowed) ? allowed : [allowed];
 
   const active = claims.activeRole;
-  if (!active || !permitted.includes(active)) {
+  if (active !== "INFLUENCER" || !permitted.includes(active)) {
     throw new ForbiddenError(
       `This endpoint requires one of: ${permitted.join(", ")}.`,
     );

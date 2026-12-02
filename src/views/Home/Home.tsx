@@ -1,283 +1,45 @@
 "use client";
+import { useEffect,useState,useCallback } from 'react';
+import Link from 'next/link';
+import { useUser } from '@/context/UserContext';
+import { getAutomationConnection,listAutomations } from '@/api/services';
+import { getStore } from '@/api/store';
+import type { AutomationConnectionDTO,AutomationDTO } from '@/api/types';
+import type { CreatorStore } from '@/domains/store/types';
+import { FEATURES } from '@/config/features';
+import WorkspaceIcon from '@/components/workspace/WorkspaceIcon';
+import CreatorToolsCards from '@/components/marketing/CreatorToolsCards';
+import GettingStarted from '@/components/workspace/GettingStarted';
+import '../../styles/pages/Workspace.css';
+import '../../styles/pages/WorkspaceHome.css';
 
-/**
- * Home — Influencer dashboard.
- *
- * A status-aware launcher for the real tools, in two states driven by how many
- * social accounts are connected (GET /api/connections):
- *   1. Fewer than 2 connected → one focused hero: "Connect 2 accounts to unlock
- *      your dashboard", with live progress. The tool grid sits dimmed behind it.
- *   2. 2+ connected → the full launch grid, each tile mirroring a sidebar
- *      destination with a status badge the nav can't show.
- *
- * The sidebar auto-collapses to its icon rail on this page (see DashboardLayout)
- * so the grid owns the width and never competes with a duplicate menu.
- */
+export default function Home() {
+  const {user}=useUser();
+  const [connection,setConnection]=useState<AutomationConnectionDTO|null>(null);
+  const [automations,setAutomations]=useState<AutomationDTO[]>([]);
+  const [store,setStore]=useState<CreatorStore|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [errors,setErrors]=useState({dm:false,store:false});
+  const load=useCallback(async()=>{
+    const [account,flows,shop]=await Promise.allSettled([getAutomationConnection(),FEATURES.automations?listAutomations():Promise.resolve([] as AutomationDTO[]),getStore()]);
+    setConnection(account.status==='fulfilled'?account.value:null);setAutomations(flows.status==='fulfilled'?flows.value:[]);setStore(shop.status==='fulfilled'?shop.value:null);setErrors({dm:account.status==='rejected'||flows.status==='rejected',store:shop.status==='rejected'});setLoading(false);
+  },[]);
+  useEffect(()=>{let current=true;void Promise.allSettled([getAutomationConnection(),FEATURES.automations?listAutomations():Promise.resolve([] as AutomationDTO[]),getStore()]).then(([account,flows,shop])=>{if(!current)return;setConnection(account.status==='fulfilled'?account.value:null);setAutomations(flows.status==='fulfilled'?flows.value:[]);setStore(shop.status==='fulfilled'?shop.value:null);setErrors({dm:account.status==='rejected'||flows.status==='rejected',store:shop.status==='rejected'});setLoading(false);});return()=>{current=false;};},[]);
+  const firstName=user?.name?.trim().split(/\s+/)[0]||'there';
+  const active=automations.filter(a=>a.enabled).length;
+  const sent=automations.reduce((sum,a)=>sum+(a.dmSentCount||0),0);
+  return <div className="ws-page wh-page"><header className="ws-heading"><div><span className="ws-eyebrow">YOUR WORKSPACE</span><h1>Hey {firstName}, what’s next?</h1><p>A little less busywork. A little more room for your business.</p></div><button className={`ws-icon-button${loading?' ws-icon-button--loading':''}`} type="button" disabled={loading} aria-label="Refresh workspace" onClick={()=>{setLoading(true);void load();}}><WorkspaceIcon name="refresh"/></button></header>
+    <section className="wh-hero" aria-labelledby="workspace-hero-title"><div className="wh-hero__copy"><span className="wh-hero__eyebrow">BUILT AROUND YOU</span><h2 id="workspace-hero-title">Your influence.<br/><span>Your own business.</span></h2><p>Give your recommendations a home. Keep your conversations moving. Build what comes next, right here.</p><div className="wh-hero__actions"><Link href="/influencer/store" className="ws-button ws-button--primary">{store?'Manage your store':'Launch your store'}<WorkspaceIcon name="arrow"/></Link><Link href="/influencer/automations">Open Instagram DM <span aria-hidden="true">↗</span></Link></div></div><div className="wh-hero__workspace"><span>YOUR WORKSPACE, AT A GLANCE</span><div><span className="wh-hero__app">↗</span><div><strong>Your store</strong><p>{loading?'Checking your store…':errors.store?'Open your store workspace':store?store.published?`Published · /s/${store.slug}`:'Your draft is taking shape':'Your next idea has a home'}</p></div><span aria-hidden="true">↗</span></div><div><span className="wh-hero__app"><WorkspaceIcon name="instagram"/></span><div><strong>Instagram DM</strong><p>{loading?'Checking connection…':errors.dm?'Open the tool to check status':connection?.active?'Your Instagram is connected':'Connect when you’re ready'}</p></div><span aria-hidden="true">↗</span></div><p className="wh-hero__note">Your content. Your community. Your next chapter.</p></div></section>
+    <GettingStarted store={store} loading={loading} unavailable={errors.store} instagramConnected={Boolean(connection?.active)} automationEnabled={active>0} showAutomations={FEATURES.automations&&!errors.dm}/>
+    <div className="wh-section-heading"><h2>Make your next move.</h2><span>Your tools</span></div>
+    <div className="wh-tools">
+      <section className="wh-tool wh-tool--store"><div className="wh-tool__head"><span className="wh-store-icon"><WorkspaceIcon name="store"/></span><span className="wh-label">{loading?'Checking…':errors.store?'Status unavailable':store?store.published?'Published':'Draft in progress':'Your space is waiting'}</span></div><span className="wh-kicker">YOUR OWN STOREFRONT</span><h2>A home for what you share.</h2><p>Bring your links, product finds, and recommendations together. Make it look and feel like you.</p><div className="wh-store-example" aria-hidden="true"><span className="wh-store-example__avatar">{Array.from(firstName)[0].toUpperCase()}</span><span><strong>{store?.draft.displayName||'Your name. Your space.'}</strong><span>Links · Product picks · Collections</span></span><i/><i/></div><Link href="/influencer/store" className="ws-button ws-button--subtle">{errors.store?'Open store workspace':store?'Manage your store':'Launch your store'}<WorkspaceIcon name="arrow"/></Link><div className="wh-tool__metrics"><span>{store?`/s/${store.slug}`:'Choose an available name'}</span><span>24 themes · Your style</span></div></section>
+      <section className="wh-tool wh-tool--dm"><div className="wh-tool__head"><span className="wh-tool__icon"><WorkspaceIcon name="instagram"/></span><span className="wh-label">{loading?'Checking…':errors.dm?'Status unavailable':connection?.active?'Instagram connected':'Connect to get started'}</span></div><span className="wh-kicker">INSTAGRAM DM AUTOMATION</span><h2>Keep the conversation going.</h2><p>Send your links and recommendations when someone comments. Your words, automatically.</p><div className="wh-dm-example" aria-label="Example workflow"><span><WorkspaceIcon name="message"/> “Link please!”</span><WorkspaceIcon name="arrow"/><span><WorkspaceIcon name="instagram"/> Here you go.</span></div><Link href="/influencer/automations" className="ws-button ws-button--subtle">Open Instagram DM<WorkspaceIcon name="arrow"/></Link><div className="wh-tool__metrics"><span><strong>{loading||errors.dm||!FEATURES.automations?'—':active}</strong> enabled automations</span><span><strong>{loading||errors.dm||!FEATURES.automations?'—':sent.toLocaleString()}</strong> DMs sent</span></div></section>
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { useNavigate } from '@/lib/router';
-import { useUser } from '../../context/UserContext';
-import { getYouTubeStatus, getInstagramStatus, listAutomations } from '../../api/services';
-import { ConnectedAccountDTO, AutomationDTO } from '../../api/types';
-import {
-  IconPlatforms,
-  IconTools,
-  IconFreelancers,
-  IconBrands,
-  IconTrends,
-  IconLock,
-} from './launcherIcons';
-
-import '../../styles/pages/Launcher.css';
-
-/** Accounts required before the dashboard unlocks. */
-const REQUIRED_CONNECTIONS = 2;
-
-const Home: React.FC = () => {
-  const { user, isAdmin } = useUser();
-  const navigate = useNavigate();
-
-  const [connections, setConnections] = useState<ConnectedAccountDTO[]>([]);
-  const [automations, setAutomations] = useState<AutomationDTO[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      // YouTube and Instagram are stored in different places (YouTube is a
-      // ConnectedAccount; Instagram is the Instagram-Login connection powering
-      // automations), so we ask each platform's own status endpoint — the same
-      // sources My Platforms uses. /auth/connections would miss Instagram.
-      const [yt, ig, autos] = await Promise.all([
-        getYouTubeStatus().catch(() => null),
-        getInstagramStatus().catch(() => null),
-        listAutomations().catch(() => [] as AutomationDTO[]),
-      ]);
-      setConnections([yt, ig].filter((c): c is ConnectedAccountDTO => c !== null));
-      setAutomations(autos);
-    } catch (e: any) {
-      console.error('[HOME] Failed to load connections', e);
-      setError(e?.message || 'Something went wrong loading your dashboard.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const firstName = user?.name?.split(' ')[0] || 'there';
-  const connectedCount = connections.length;
-  const unlocked = connectedCount >= REQUIRED_CONNECTIONS;
-  const activeAutomations = automations.filter((a) => a.enabled).length;
-  const totalTriggered = automations.reduce((sum, a) => sum + (a.triggeredCount ?? 0), 0);
-
-  /* ── Loading ── */
-  if (loading) {
-    return (
-      <div className="vxl-page">
-        <div className="vxl-container">
-          <div className="vxl-skel" style={{ height: 96 }} />
-          <div className="vxl-skel" style={{ height: 280 }} />
-        </div>
-      </div>
-    );
-  }
-
-  /* ── Error ── */
-  if (error) {
-    return (
-      <div className="vxl-page">
-        <div className="vxl-container">
-          <div className="vxl-error">
-            <h2>Unable to load your dashboard</h2>
-            <p>{error}</p>
-            <button className="vxl-btn" onClick={load}>Try again</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <motion.div
-      className="vxl-page"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.35 }}
-    >
-      <div className="vxl-container">
-        <header className="vxl-header">
-          <div className="vxl-header__text">
-            <h1 className="vxl-greet">
-              {unlocked ? `Welcome back, ${firstName} 👋` : `Welcome, ${firstName} 👋`}
-            </h1>
-            <p className="vxl-sub">
-              {unlocked
-                ? 'Your workspace — everything Voxlae can do, in one place.'
-                : 'One step to unlock your workspace.'}
-            </p>
-          </div>
-          <div className="vxl-avatar">{firstName.charAt(0).toUpperCase()}</div>
-        </header>
-
-        {!unlocked ? (
-          /* ═══ Connect-2 gate ═══ */
-          <>
-            <section className="vxl-hero">
-              <span className="vxl-hero__pill"><IconLock /> Dashboard locked</span>
-              <h2 className="vxl-hero__title">Connect 2 accounts to unlock your dashboard</h2>
-              <p className="vxl-hero__desc">
-                Voxlae needs at least two connected accounts to build your analytics and unlock
-                every tool. Connect the platforms where you actually post.
-              </p>
-
-              <div className="vxl-prog">
-                <div className="vxl-prog__track">
-                  <div
-                    className="vxl-prog__fill"
-                    style={{ width: `${Math.min(connectedCount / REQUIRED_CONNECTIONS, 1) * 100}%` }}
-                  />
-                </div>
-                <span className="vxl-prog__count">
-                  {connectedCount} of {REQUIRED_CONNECTIONS} connected
-                </span>
-              </div>
-
-              <div className="vxl-connect-row">
-                {connections.map((c) => (
-                  <span key={c.externalAccountId} className="vxl-chip-done">
-                    ✓ {c.platform.toLowerCase()}
-                  </span>
-                ))}
-                <button className="vxl-cbtn" onClick={() => navigate('/influencer/platforms')}>
-                  Connect account
-                </button>
-              </div>
-
-              <div className="vxl-locked-note">
-                <IconLock />
-                Your tools appear here the moment the second account connects.
-              </div>
-            </section>
-
-            {/* Preview of what unlocks */}
-            <div className="vxl-grid vxl-grid--dimmed" aria-hidden="true">
-              <div className="vxl-tile">
-                <span className="vxl-tile__icon"><IconPlatforms /></span>
-                <h3 className="vxl-tile__title">My Platforms</h3>
-                <p className="vxl-tile__desc">Analytics across your channels.</p>
-              </div>
-              <div className="vxl-tile">
-                <span className="vxl-tile__icon"><IconTools /></span>
-                <h3 className="vxl-tile__title">Creator Tools</h3>
-                <p className="vxl-tile__desc">Instagram DM automations &amp; more.</p>
-              </div>
-            </div>
-          </>
-        ) : (
-          /* ═══ Unlocked: summary + launcher grid ═══ */
-          <>
-            <section className="vxl-summary">
-              <h2 className="vxl-summary__title">At a glance</h2>
-              <div className="vxl-summary__items">
-                <div className="vxl-summary__item">
-                  <span className="vxl-summary__label">Connected accounts</span>
-                  <span className="vxl-summary__value">{connectedCount}</span>
-                  <div className="vxl-summary__chips">
-                    {connections.map((c) => (
-                      <span key={c.externalAccountId} className="vxl-summary__chip">
-                        {c.platform.toLowerCase()}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="vxl-summary__item">
-                  <span className="vxl-summary__label">Automations</span>
-                  <span className="vxl-summary__value">{activeAutomations}</span>
-                  <div className="vxl-summary__meta">
-                    {automations.length > 0
-                      ? `active · ${automations.length} total`
-                      : (
-                        <button
-                          className="vxl-summary__link"
-                          onClick={() => navigate('/influencer/automations')}
-                        >
-                          Set one up →
-                        </button>
-                      )}
-                  </div>
-                </div>
-
-                {totalTriggered > 0 && (
-                  <div className="vxl-summary__item">
-                    <span className="vxl-summary__label">Replies sent</span>
-                    <span className="vxl-summary__value">{totalTriggered}</span>
-                    <div className="vxl-summary__meta">by your automations</div>
-                  </div>
-                )}
-              </div>
-            </section>
-
-          <div className="vxl-grid">
-            <button className="vxl-tile" onClick={() => navigate('/influencer/platforms')}>
-              <span className="vxl-badge vxl-badge--ok">{connectedCount} connected</span>
-              <span className="vxl-tile__icon"><IconPlatforms /></span>
-              <h3 className="vxl-tile__title">My Platforms</h3>
-              <p className="vxl-tile__desc">Analytics across your connected channels.</p>
-            </button>
-
-            <button className="vxl-tile" onClick={() => navigate('/influencer/creator-tools')}>
-              <span className="vxl-badge vxl-badge--new">New</span>
-              <span className="vxl-tile__icon"><IconTools /></span>
-              <h3 className="vxl-tile__title">Creator Tools</h3>
-              <p className="vxl-tile__desc">Instagram DM automations &amp; more.</p>
-            </button>
-
-            <button className="vxl-tile" onClick={() => navigate('/influencer/freelancers')}>
-              <span className="vxl-badge vxl-badge--neutral">Browse</span>
-              <span className="vxl-tile__icon"><IconFreelancers /></span>
-              <h3 className="vxl-tile__title">Freelancers</h3>
-              <p className="vxl-tile__desc">Find editors, designers and help.</p>
-            </button>
-
-            <button className="vxl-tile" onClick={() => navigate('/influencer/brands')}>
-              <span className="vxl-badge vxl-badge--neutral">Browse</span>
-              <span className="vxl-tile__icon"><IconBrands /></span>
-              <h3 className="vxl-tile__title">Brands</h3>
-              <p className="vxl-tile__desc">Discover brands looking for creators.</p>
-            </button>
-
-            <button className="vxl-tile" onClick={() => navigate('/influencer/trends')}>
-              <span className="vxl-badge vxl-badge--neutral">Soon</span>
-              <span className="vxl-tile__icon"><IconTrends /></span>
-              <h3 className="vxl-tile__title">Trends</h3>
-              <p className="vxl-tile__desc">Rising topics in your niche — coming soon.</p>
-            </button>
-
-            {isAdmin && (
-              <button className="vxl-tile" onClick={() => navigate('/admin')}>
-                <span className="vxl-badge vxl-badge--neutral">Admin</span>
-                <span className="vxl-tile__icon">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                  </svg>
-                </span>
-                <h3 className="vxl-tile__title">Admin</h3>
-                <p className="vxl-tile__desc">Waitlist and admin tools.</p>
-              </button>
-            )}
-          </div>
-          </>
-        )}
-      </div>
-    </motion.div>
-  );
-};
-
-export default Home;
+    </div>
+    {(errors.dm||errors.store)&&<div className="ws-notice" role="alert"><p>Some workspace details couldn’t load. You can still open your tools.</p><button type="button" onClick={()=>{setLoading(true);void load();}} disabled={loading}>Refresh</button></div>}
+    <section className="wh-creator-toolkit"><div className="wh-section-heading"><div><span className="ws-eyebrow">A LITTLE EXTRA FOR YOUR DAY</span><h2>More tools for your workspace.</h2></div><Link href="/influencer/tools">More tools ↗</Link></div><CreatorToolsCards workspace /></section>
+    <div className="wh-next"><span aria-hidden="true">✳</span><div><h2>Your ideas deserve room to grow.</h2><p>Start with the tools you need today. Build your store, share it with your community, and make it your own.</p></div><Link href="/influencer/store">Explore your store <span aria-hidden="true">↗</span></Link></div>
+    <footer className="ws-footer">Built for your next chapter.<span><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></span></footer>
+  </div>;
+}

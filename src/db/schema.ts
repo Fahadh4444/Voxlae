@@ -12,7 +12,7 @@
  * applying that would have exposed the database. The `.enableRLS()` markers below document the
  * real state; they are not what protects it — Flyway owning migrations is.
  */
-import { pgTable, index, foreignKey, unique, bigserial, varchar, bigint, timestamp, boolean, uniqueIndex, uuid, text, check, integer, jsonb, date, numeric, primaryKey } from "drizzle-orm/pg-core"
+import { pgTable, smallint, index, foreignKey, unique, bigserial, varchar, bigint, timestamp, boolean, uniqueIndex, uuid, text, check, integer, jsonb, date, numeric, primaryKey } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 
@@ -791,4 +791,61 @@ export const rateLimitWindows = pgTable("rate_limit_windows", {
 }, (table) => [
 	primaryKey({ columns: [table.bucket, table.key, table.windowStart], name: "rate_limit_windows_pkey" }),
 	index("idx_rate_limit_windows_window_start").using("btree", table.windowStart.asc().nullsLast()),
+]).enableRLS();
+
+// Creator stores: Flyway V50 owns these additive tables.
+export const creatorStores = pgTable('creator_stores', {
+  id: uuid().defaultRandom().primaryKey(),
+  userId: bigint('user_id', {mode:'number'}).notNull().references(()=>users.userId,{onDelete:'cascade'}).unique(),
+  slug: varchar({length:30}).notNull().unique(),
+  draft: jsonb().notNull(),
+  publishedDocument: jsonb('published_document'),
+  published: boolean().default(false).notNull(),
+  version: integer().default(1).notNull(),
+  publishedAt: timestamp('published_at',{withTimezone:true,mode:'string'}),
+  createdAt: timestamp('created_at',{withTimezone:true,mode:'string'}).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at',{withTimezone:true,mode:'string'}).defaultNow().notNull(),
+}).enableRLS();
+export const storeVisits = pgTable('store_visits', {
+  id: bigserial({mode:'number'}).primaryKey(),
+  storeId: uuid('store_id').notNull().references(()=>creatorStores.id,{onDelete:'cascade'}),
+  visitId: uuid('visit_id').notNull(),
+  referrer: varchar({length:255}).default('Direct').notNull(),
+  device: varchar({length:10}).notNull(),
+  visitedAt: timestamp('visited_at',{withTimezone:true,mode:'string'}).defaultNow().notNull(),
+},t=>[unique().on(t.storeId,t.visitId),index('idx_store_visits_date').on(t.storeId,t.visitedAt)]).enableRLS();
+export const storeClicks = pgTable('store_clicks', {
+  id: bigserial({mode:'number'}).primaryKey(),
+  storeId: uuid('store_id').notNull(),visitId:uuid('visit_id').notNull(),itemId:uuid('item_id').notNull(),
+  itemTitle:varchar('item_title',{length:120}).notNull(),
+  clickedAt:timestamp('clicked_at',{withTimezone:true,mode:'string'}).defaultNow().notNull(),
+},t=>[unique().on(t.storeId,t.visitId,t.itemId),foreignKey({columns:[t.storeId,t.visitId],foreignColumns:[storeVisits.storeId,storeVisits.visitId]}).onDelete('cascade'),index('idx_store_clicks_date').on(t.storeId,t.clickedAt)]).enableRLS();
+
+export const signupChallenges = pgTable("signup_challenges", {
+  id: uuid().primaryKey().notNull(),
+  email: varchar({ length: 255 }).notNull(),
+  name: varchar({ length: 255 }).notNull(),
+  passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+  code: varchar({ length: 6 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true, mode: "string" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+}, (table) => [
+  index("idx_signup_challenges_expiry").on(table.expiresAt),
+  check("signup_challenges_email_check", sql`email = lower(btrim(email))`),
+  check("signup_challenges_code_check", sql`code ~ '^[0-9]{6}$'`),
+]).enableRLS();
+
+// First-party creator milestones; Flyway V52 owns constraints and RLS.
+export const creatorActivationConfig = pgTable('creator_activation_config',{
+  id:smallint().primaryKey().notNull(),
+  startedAt:timestamp('started_at',{withTimezone:true,mode:'string'}).defaultNow().notNull(),
+},()=>[check('creator_activation_config_id_check',sql`id = 1`)]).enableRLS();
+export const creatorActivationEvents = pgTable('creator_activation_events',{
+  userId:bigint('user_id',{mode:'number'}).notNull().references(()=>users.userId,{onDelete:'cascade'}),
+  event:varchar({length:40}).notNull(),
+  occurredAt:timestamp('occurred_at',{withTimezone:true,mode:'string'}).defaultNow().notNull(),
+},table=>[
+  primaryKey({columns:[table.userId,table.event]}),
+  index('idx_creator_activation_events_date').on(table.occurredAt),
+  check('creator_activation_events_event_check',sql`event IN ('account_verified','setup_completed','store_created','store_published','store_link_copied','instagram_connected','automation_enabled')`),
 ]).enableRLS();

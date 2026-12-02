@@ -40,7 +40,6 @@ const RoleGuard: React.FC<RoleGuardProps> = ({
     user,
     isAuthenticated, 
     activeRole, 
-    isNewUser, 
     isAuthLoading,
   } = useUser();
 
@@ -49,12 +48,7 @@ const RoleGuard: React.FC<RoleGuardProps> = ({
 
   // Must be authenticated
   if (!isAuthenticated) {
-    return <Navigate to="/" replace />;
-  }
-
-  // New users need role selection first
-  if (isNewUser) {
-    return <Navigate to="/select-role" replace />;
+    return <Navigate to="/signin" replace />;
   }
 
   // Convert single role to array for consistent handling

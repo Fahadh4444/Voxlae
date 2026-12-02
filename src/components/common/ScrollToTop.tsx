@@ -3,9 +3,8 @@
 /**
  * ScrollToTop — global scroll-reset on route change
  *
- * Placed once inside <Router> so every navigation (link click, programmatic
- * navigate(), or browser back/forward) resets the scroll position to the top
- * of the page before the incoming page renders.
+ * Reset ordinary route changes. Hash navigation is handled by Next's Link so
+ * a cross-page section link is not immediately scrolled back to the top.
  *
  * Also disables the browser's native scroll restoration so that a hard refresh
  * doesn't re-apply the previous scroll offset.
@@ -28,6 +27,7 @@ function ScrollToTop() {
   const { pathname } = useLocation();
 
   useEffect(() => {
+    if (window.location.hash) return;
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname]);
 

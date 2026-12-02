@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { Inter } from "next/font/google";
 import { SITE_URL } from "@/lib/env";
+import { LANDING_DESCRIPTION, LANDING_TITLE } from "@/content/landing";
 import Providers from "./providers";
 import "@/theme/global.css";
+import "@/styles/Mobile.css";
 
 /**
  * Self-hosted by next/font instead of the old `@import` inside global.css and the `<link>` in
@@ -21,39 +22,32 @@ const inter = Inter({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default:
-      "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+    default: LANDING_TITLE,
     template: "%s · Voxlae",
   },
-  description:
-    "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+  description: LANDING_DESCRIPTION,
   authors: [{ name: "Voxlae" }],
-  alternates: { canonical: "/" },
 
   openGraph: {
     type: "website",
     siteName: "Voxlae",
     url: "/",
-    title:
-      "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
-    description:
-      "The platform where creators grow, freelancers get hired, and brands find the right people.",
+    title: LANDING_TITLE,
+    description: LANDING_DESCRIPTION,
     images: [
       {
-        url: "/og-image.png",
+        url: "/og/default",
         width: 1200,
         height: 630,
-        alt: "Voxlae — grow, get hired, find talent",
+        alt: "Voxlae — Your influence. Your own business.",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title:
-      "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
-    description:
-      "The platform where creators grow, freelancers get hired, and brands find the right people.",
-    images: ["/og-image.png"],
+    title: LANDING_TITLE,
+    description: LANDING_DESCRIPTION,
+    images: ["/og/default"],
   },
 };
 
@@ -61,6 +55,8 @@ export const viewport: Viewport = {
   themeColor: "#FF6B2C",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 /**
@@ -78,11 +74,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <Providers>{children}</Providers>
-        {/* Google Identity Services — used by the sign-in button in AuthModal. */}
-        <Script
-          src="https://accounts.google.com/gsi/client"
-          strategy="afterInteractive"
-        />
       </body>
     </html>
   );

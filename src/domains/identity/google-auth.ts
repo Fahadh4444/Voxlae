@@ -67,8 +67,7 @@ export async function verifyGoogleIdToken(idToken: string): Promise<GoogleUserIn
   return {
     email,
     name: typeof payload.name === "string" ? payload.name : null,
-    // Java logged a warning but still accepted an unverified email; kept, so behaviour is
-    // unchanged rather than silently becoming stricter mid-migration.
+    // The auth service requires this before it may create or adopt a user account.
     emailVerified: payload.email_verified === true,
   };
 }

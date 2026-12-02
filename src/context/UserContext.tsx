@@ -16,7 +16,7 @@
  */
 
 import React, { createContext, useContext, useState, useCallback, useEffect, useMemo } from 'react';
-import api, { scheduleTokenRefresh } from '../api/api';
+import api, { adoptAccessToken, scheduleTokenRefresh } from '../api/api';
 import { Role, RoleStatus, UserRoleDto, UserMeResponse } from '../api/types';
 import { switchRole as switchRoleApi, addRole as addRoleApi } from '../api/services';
 
@@ -57,7 +57,7 @@ interface UserContextValue {
   switchActiveRole: (role: Role) => Promise<boolean>;
   addNewRole: (role: Role) => Promise<UserRoleDto | null>;
   getAccessToken: () => string | null;
-  refreshUserProfile: () => Promise<void>;
+  refreshUserProfile: () => Promise<boolean>;
   /** Admin (see `identity/access.ts`). UI only — never a security boundary on its own. */
   isAdmin: boolean;
 }
@@ -98,9 +98,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         emailVerified,
         isNewUser,
         freelancerSlug: localStorage.getItem('freelancerSlug'),
-        // Cached from the last /auth/me so admin-only nav renders with everything else instead of
-        // popping in after the probe returns. Display only — the server re-checks on every admin call.
-        isAdmin: localStorage.getItem('isAdmin') === 'true',
+        // Show admin navigation only after this session is confirmed by /auth/me.
+        // Cached browser flags must not show another account's old admin state.
+        isAdmin: false,
       });
       setIsAuthenticated(true);
       setOnboardingCompletedState(requiresOnboarding === 'false');
@@ -111,6 +111,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Probe the backend to confirm the session is alive and get fresh user data
       api.get<UserMeResponse>('/auth/me')
         .then((response) => {
+          if (response.accessToken) adoptAccessToken(response.accessToken);
           // Update user state with fresh data from backend
           const freshRoles = response.roles || [];
           // Use activeRole from backend if available, otherwise use first role
@@ -146,7 +147,9 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
         })
         .catch(() => {
           // clearAuthAndRedirect() was already called inside fetchApi on total failure
-        });
+        })
+        .finally(() => setIsAuthLoading(false));
+      return;
     }
     // Auth hydration is complete — guards may now render
     setIsAuthLoading(false);
@@ -162,6 +165,8 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       activeRole,
       emailVerified: extraData?.emailVerified ?? false,
       isNewUser: extraData?.isNewUser ?? true,
+      isAdmin: extraData?.isAdmin ?? false,
+      freelancerSlug: extraData?.freelancerSlug ?? null,
     };
     
     setUser(newUser);
@@ -171,6 +176,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('userRoles', JSON.stringify(roles));
     localStorage.setItem('isNewUser', String(newUser.isNewUser));
     localStorage.setItem('emailVerified', String(newUser.emailVerified));
+    localStorage.setItem('isAdmin', String(newUser.isAdmin));
     if (activeRole) {
       localStorage.setItem('activeRole', activeRole);
     }
@@ -338,6 +344,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshUserProfile = useCallback(async () => {
     try {
       const response = await api.get<UserMeResponse>('/auth/me');
+      if (response.accessToken) adoptAccessToken(response.accessToken);
       const freshRoles = response.roles || [];
       const freshActiveRole = response.activeRole || (freshRoles.length > 0 ? freshRoles[0].role : null);
       const freshUser: User = {
@@ -369,8 +376,10 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         localStorage.removeItem('freelancerSlug');
       }
+      return true;
     } catch (error) {
       console.error('[UserContext] Failed to refresh user profile:', error);
+      return false;
     }
   }, [user?.name]);
 

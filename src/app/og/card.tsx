@@ -20,14 +20,14 @@ const NAVY_BOTTOM = "#0A1229";
 export type CardRole = "GENERIC" | "INFLUENCER" | "BRAND" | "FREELANCER";
 
 const HEADLINES: Record<CardRole, string> = {
-  GENERIC: "Grow. Get hired. Find talent.",
+  GENERIC: "Your influence. Your own business.",
   INFLUENCER: "Creator analytics, trends & growth plans",
   BRAND: "Find and hire the right creators",
   FREELANCER: "Hire vetted freelancers",
 };
 
 const TAGS: Record<CardRole, string[]> = {
-  GENERIC: ["Creators", "Freelancers", "Brands"],
+  GENERIC: ["Instagram DM", "Creator Store", "Product picks"],
   INFLUENCER: ["Voxlae"],
   BRAND: ["Voxlae"],
   FREELANCER: ["Voxlae"],

@@ -331,7 +331,9 @@ import type {
  * Returns extended user info including roles, isNewUser, verification status
  */
 export async function getCurrentUser(): Promise<UserMeResponse> {
-  return api.get<UserMeResponse>('/auth/me');
+  const user = await api.get<UserMeResponse>('/auth/me');
+  if (user.accessToken) adoptAccessToken(user.accessToken);
+  return user;
 }
 
 /**

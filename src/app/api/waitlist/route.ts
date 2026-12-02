@@ -2,7 +2,7 @@ import { z } from "zod";
 import { fail, ok } from "@/lib/api-response";
 import { emailField, parseBody } from "@/lib/validate";
 import { reserve } from "@/lib/ratelimit";
-import { joinWaitlist, WAITLIST_ROLES } from "@/domains/waitlist";
+import { joinWaitlist } from "@/domains/waitlist";
 
 /**
  * POST /api/waitlist — public, from the landing page.
@@ -12,7 +12,7 @@ import { joinWaitlist, WAITLIST_ROLES } from "@/domains/waitlist";
  */
 const schema = z.object({
   email: emailField,
-  role: z.enum(WAITLIST_ROLES),
+  role: z.literal("CREATOR").default("CREATOR"),
   source: z.string().trim().max(64).optional().nullable(),
 });
 

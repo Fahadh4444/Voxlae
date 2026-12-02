@@ -1,0 +1,312 @@
+{
+  "checkedAt": "2026-11-11T19:19:31.950Z",
+  "base": "https://voxlae.com",
+  "pages": [
+    {
+      "path": "/",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": null,
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/instagram-comment-to-dm",
+      "status": 404,
+      "finalUrl": "https://voxlae.com/instagram-comment-to-dm",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": "noindex",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/link-in-bio-store",
+      "status": 404,
+      "finalUrl": "https://voxlae.com/link-in-bio-store",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": "noindex",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/manychat-alternative",
+      "status": 404,
+      "finalUrl": "https://voxlae.com/manychat-alternative",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": "noindex",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/linktree-alternative",
+      "status": 404,
+      "finalUrl": "https://voxlae.com/linktree-alternative",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": "noindex",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/compare/voxlae-vs-linkdm",
+      "status": 404,
+      "finalUrl": "https://voxlae.com/compare/voxlae-vs-linkdm",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": "noindex",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/guides/instagram-comment-to-dm",
+      "status": 404,
+      "finalUrl": "https://voxlae.com/guides/instagram-comment-to-dm",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": "noindex",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/tools/comment-keyword-generator",
+      "status": 404,
+      "finalUrl": "https://voxlae.com/tools/comment-keyword-generator",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": "noindex",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/tools/engagement-rate-calculator",
+      "status": 404,
+      "finalUrl": "https://voxlae.com/tools/engagement-rate-calculator",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": "noindex",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/privacy",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/privacy",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": null,
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/terms",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/terms",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": null,
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/signup",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/signup",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Join Voxlae · Voxlae",
+      "description": "Join the Voxlae waitlist — for creators, freelancers and brands.",
+      "canonical": "https://voxlae.com",
+      "robots": null,
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/signin",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/signin",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Log in · Voxlae",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": "noindex, follow",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/account",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/account",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": null,
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/email-verification",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/email-verification",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": null,
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/s/weekly-audit-unclaimed-store",
+      "status": 404,
+      "finalUrl": "https://voxlae.com/s/weekly-audit-unclaimed-store",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": "noindex",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/robots.txt",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/robots.txt",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": null,
+      "description": null,
+      "canonical": null,
+      "robots": null,
+      "headings": [],
+      "jsonLd": [],
+      "rules": "User-Agent: *\nAllow: /\nAllow: /og/\nDisallow: /account\nDisallow: /select-role\nDisallow: /email-verification\nDisallow: /influencer/\nDisallow: /brand/\nDisallow: /freelancer/profile\nDisallow: /freelancer/templates\nDisallow: /api/\n\nSitemap: https://voxlae.com/sitemap.xml\n"
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/sitemap.xml",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": null,
+      "description": null,
+      "canonical": null,
+      "robots": null,
+      "headings": [],
+      "jsonLd": [],
+      "urls": [
+        "https://voxlae.com/",
+        "https://voxlae.com/privacy",
+        "https://voxlae.com/f/42204133",
+        "https://voxlae.com/f/58544883",
+        "https://voxlae.com/f/57225783",
+        "https://voxlae.com/f/26313604",
+        "https://voxlae.com/f/37726845"
+      ]
+    },
+    {
+      "path": "http://voxlae.com/",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/",
+      "redirects": [
+        {
+          "url": "http://voxlae.com/",
+          "status": 308,
+          "location": "https://voxlae.com/"
+        }
+      ],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": null,
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "http://www.voxlae.com/",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/",
+      "redirects": [
+        {
+          "url": "http://www.voxlae.com/",
+          "status": 308,
+          "location": "https://www.voxlae.com/"
+        },
+        {
+          "url": "https://www.voxlae.com/",
+          "status": 308,
+          "location": "https://voxlae.com/"
+        }
+      ],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": null,
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "https://www.voxlae.com/",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/",
+      "redirects": [
+        {
+          "url": "https://www.voxlae.com/",
+          "status": 308,
+          "location": "https://voxlae.com/"
+        }
+      ],
+      "robotsHeader": null,
+      "title": "Voxlae — Grow as a Creator, Get Hired as a Freelancer, Find Talent as a Brand",
+      "description": "Voxlae is the platform where creators grow, freelancers get hired, and brands find the right people. Analyze, optimize and scale your presence.",
+      "canonical": "https://voxlae.com",
+      "robots": null,
+      "headings": [],
+      "jsonLd": []
+    }
+  ]
+}

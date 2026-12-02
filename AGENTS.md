@@ -7,3 +7,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Project memory — read first
+
+Read [PROJECT_MEMORY.md](PROJECT_MEMORY.md) before planning or modifying Voxlae. It records the creator-only pivot, implemented features, future roadmap, and founder decisions. Follow current user instructions first; do not treat historical handover/deployment notes as the current scope or deployment approval.
+
+After material product decisions or completed implementation, update the relevant memory/status sections and linked detail documents. Keep implemented work, unverified state, and future ideas distinct. Never add secrets to project memory.

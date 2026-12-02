@@ -1,3 +1,4 @@
+import { recordActivation } from '@/domains/activation/service';
 import { requireRole, toAuthErrorResponse } from "@/lib/auth";
 import { fail, ok } from "@/lib/api-response";
 import { setAutomationEnabled } from "@/domains/automation/crud";
@@ -17,6 +18,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
     const updated = await setAutomationEnabled(claims.userId, id, body.enabled);
     if (!updated) return fail("not_found", "Automation not found", 404);
+    if (updated.enabled) await recordActivation(claims.userId,'automation_enabled');
     return ok(updated);
   } catch (error) {
     const response = toAuthErrorResponse(error);

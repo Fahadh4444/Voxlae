@@ -11,7 +11,8 @@ import {
   rotateRefreshToken,
 } from "@/domains/identity/refresh-token";
 import { hasAccess } from "@/domains/identity/access";
-import { signAccessToken, type Role } from "@/domains/identity/jwt";
+import { ensureCreatorRole, UserNotFoundError } from "@/domains/identity/roles";
+import { signAccessToken } from "@/domains/identity/jwt";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 
@@ -60,20 +61,18 @@ export async function POST(request: Request) {
       return unauthorized("Voxlae is invite-only right now. Join the waitlist and we'll let you in soon.");
     }
 
-    const roleRows = await db.execute<{ role: string }>(sql`
-      SELECT role FROM user_roles WHERE user_id = ${userId}
-    `);
+    await ensureCreatorRole(userId);
 
     const accessToken = await signAccessToken({
       userId,
       email: user.email,
-      roles: roleRows.map((r) => r.role as Role),
-      activeRole: user.active_role as Role | null,
+      roles: ["INFLUENCER"],
+      activeRole: "INFLUENCER",
     });
 
     return setRefreshCookie(ok({ accessToken, refreshToken: token }), token);
   } catch (error) {
-    if (error instanceof InvalidRefreshTokenError) {
+    if (error instanceof InvalidRefreshTokenError || error instanceof UserNotFoundError) {
       return unauthorized(error.message);
     }
     throw error;

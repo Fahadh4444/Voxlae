@@ -1,0 +1,44 @@
+/* Shared mobile safeguards. Page layouts keep their own responsive composition. */
+html { scroll-padding-bottom:120px; }
+button,a,input,select,textarea,summary,label { -webkit-tap-highlight-color:transparent; }
+@media(max-width:768px) {
+  .vx-dashboard-layout .ws-page { padding-left:max(20px,env(safe-area-inset-left)); padding-right:max(20px,env(safe-area-inset-right)); }
+  .vx-dashboard-layout__topbar { padding-left:max(20px,env(safe-area-inset-left)); padding-right:max(20px,env(safe-area-inset-right)); }
+  .vx-dashboard-layout--keyboard-open .vx-sidebar { display:none; }
+  .vx-dashboard-layout--keyboard-open .st-mobile-savebar { bottom:8px; }
+  .vx-dashboard-layout--keyboard-open .vx-dashboard-layout__workspace { padding-bottom:20px; }
+  .vx-dashboard-layout input,.vx-dashboard-layout textarea,.vx-dashboard-layout select { scroll-margin-top:110px; scroll-margin-bottom:180px; }
+  .ac-page .ac-button,.vx-dashboard-layout .ws-icon-button { min-height:44px; }
+  .vx-dashboard-layout .ws-icon-button { min-width:44px; }
+  .auth-page .auth-modal__forgot-link,.auth-page .auth-modal__alternate a { min-height:44px; display:inline-flex; align-items:center; }
+  .auth-page__legal a { display:inline-flex; align-items:center; min-height:44px; }
+  .auth-page__topbar a { min-height:44px; display:inline-flex; align-items:center; }
+  .auth-page .auth-modal__field input,.auth-modal__field input { font-size:16px; }
+  .vxl .offering-tabs button { min-height:44px; }
+  .vxl .faq-item > button { min-height:48px; }
+  .creator-onboarding__header > button { min-height:44px; }
+  .creator-category__option { min-height:44px; }
+  .sf-page .sf-socials > a,.sf-page .sf-socials > span { min-height:44px; }
+  .sf-page .sf-item--link { min-height:56px; }
+}
+@media(max-width:360px) { .vx-dashboard-layout .ws-page { padding-inline:16px; } }
+@media(max-height:500px) and (max-width:768px) {
+  .vx-dashboard-layout__topbar { position:static; }
+  .st-mobile-savebar { position:static; margin-top:22px; }
+  .st-page--editing { padding-bottom:16px; }
+}
+@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+@media(max-width:768px) {
+  .vx-navbar .vx-navbar__mobile-menu { max-height:calc(100svh - 76px); overflow-y:auto; overscroll-behavior:contain; }
+  .vx-navbar .vx-navbar__mobile-menu a { display:flex; align-items:center; min-height:44px; }
+  .vxl .faq-list summary { min-height:48px; }
+  .auth-page .auth-modal__field-toggle { width:44px; height:44px; }
+  .email-verification-page .verification-subtitle strong { overflow-wrap:anywhere; }
+  .email-verification-page .resend-btn,.email-verification-page .verify-btn { min-height:48px; }
+}
+@media(max-width:480px) {
+  .sf-page .sf-content--grid .sf-item strong { font-size:14px; }
+  .sf-page .sf-content--grid .sf-item__description { font-size:13px; }
+  .sf-page .sf-content--grid .sf-item__product-action { font-size:12px; }
+}
+@media(max-width:768px) { .auth-page .auth-modal__field-wrap input { padding-right:60px; } }

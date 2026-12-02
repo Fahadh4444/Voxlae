@@ -9,16 +9,9 @@
 
 import React, { useState } from 'react';
 import { joinWaitlist } from '../../api/services';
-import type { WaitlistRole } from '../../api/types';
-
-const ROLES: { value: WaitlistRole; label: string }[] = [
-  { value: 'CREATOR', label: 'Creator' },
-  { value: 'BRAND', label: 'Brand' },
-  { value: 'FREELANCER', label: 'Freelancer' },
-];
 
 interface Props {
-  defaultRole?: WaitlistRole;
+  page?: boolean;
   source?: string;
   /** Shown above the form, e.g. why a sign-in was just refused. */
   notice?: string | null;
@@ -26,9 +19,9 @@ interface Props {
   onSignIn?: () => void;
 }
 
-const WaitlistForm: React.FC<Props> = ({ defaultRole = 'CREATOR', source = 'landing', notice, onSignIn }) => {
+const WaitlistForm: React.FC<Props> = ({ page = false, source = 'landing', notice, onSignIn }) => {
+  const Title = page ? 'h1' : 'h2';
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<WaitlistRole>(defaultRole);
   const [status, setStatus] = useState<'idle' | 'sending' | 'done'>('idle');
   const [error, setError] = useState<string | null>(null);
 
@@ -37,7 +30,7 @@ const WaitlistForm: React.FC<Props> = ({ defaultRole = 'CREATOR', source = 'land
     setError(null);
     setStatus('sending');
     try {
-      await joinWaitlist({ email: email.trim(), role, source });
+      await joinWaitlist({ email: email.trim(), role: 'CREATOR', source });
       setStatus('done');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
@@ -48,7 +41,7 @@ const WaitlistForm: React.FC<Props> = ({ defaultRole = 'CREATOR', source = 'land
   if (status === 'done') {
     return (
       <div className="auth-modal__form">
-        <h2 className="auth-modal__title">You&apos;re on the list 🎉</h2>
+        <Title className="auth-modal__title">You&apos;re on the list 🎉</Title>
         <p className="auth-modal__subtitle">
           We&apos;re letting people in a few at a time. We&apos;ll email <b>{email.trim()}</b> as soon as
           your spot opens.
@@ -59,7 +52,7 @@ const WaitlistForm: React.FC<Props> = ({ defaultRole = 'CREATOR', source = 'land
 
   return (
     <form className="auth-modal__form" onSubmit={submit}>
-      <h2 className="auth-modal__title">Join the waitlist</h2>
+      <Title className="auth-modal__title">Join the waitlist</Title>
       <p className="auth-modal__subtitle">
         Voxlae is invite-only while we get it right. Leave your email and we&apos;ll let you in soon.
       </p>
@@ -77,25 +70,6 @@ const WaitlistForm: React.FC<Props> = ({ defaultRole = 'CREATOR', source = 'land
           disabled={status === 'sending'}
           autoFocus
         />
-      </div>
-
-      <div className="auth-modal__field">
-        <label>I&apos;m a</label>
-        <div className="auth-modal__roles" role="radiogroup" aria-label="I'm a">
-          {ROLES.map((r) => (
-            <button
-              key={r.value}
-              type="button"
-              role="radio"
-              aria-checked={role === r.value}
-              className={`auth-modal__role${role === r.value ? ' auth-modal__role--active' : ''}`}
-              onClick={() => setRole(r.value)}
-              disabled={status === 'sending'}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
       </div>
 
       {error && <p className="auth-modal__error" role="alert">{error}</p>}
