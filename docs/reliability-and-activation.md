@@ -1,6 +1,6 @@
 # Reliability and creator activation — 2 December 2026
 
-This is the local implementation following the project assessment. It does not approve a deployment, pricing, payment provider or new commerce feature.
+This implementation followed the project assessment and was deployed under the founder’s separate 2 December release request. See the [production release record](releases/2026-12-02.md). Pricing, payment provider and new commerce features remain unapproved.
 
 ## Authentication
 
@@ -54,8 +54,12 @@ New email account creation follows verification, so this report does **not** mea
 
 ## Checks and rollout
 
-`pnpm check` covers TypeScript, lint and deterministic Store editor/route-guard tests. `pnpm test:integration` requires local database/app targets and covers security/auth, Store publication/SEO and activation with temporary fixtures. `.github/workflows/checks.yml` creates disposable PostgreSQL, applies Flyway migrations, builds the app, starts a local production server and runs those checks. The hosted Actions workflow has not been executed in this session.
+`pnpm check` covers TypeScript, lint and deterministic Store editor/route-guard tests. `pnpm test:integration` requires local database/app targets and covers security/auth, Store publication/SEO and activation with temporary fixtures. `.github/workflows/checks.yml` creates disposable PostgreSQL, applies Flyway migrations, builds the app, starts a local production server and runs those checks. GitHub-hosted jobs could not start because the account has a billing lock. The same checks and production-server integrations passed from an isolated local checkout.
 
-Both V51 and V52 were applied to the verified local database. All 52 migrations were also applied from empty in a disposable local database, which was removed afterward. No production migrations, external platform connection, message delivery or deployment were performed.
+V51 and V52 were first applied locally; all 52 migrations also succeeded from empty in a disposable local database, which was removed afterward. Under the later release authorization, V49–V52 were applied to production Supabase and PR #1 automatically deployed to Vercel. No real social platform connection or message delivery was exercised during these checks.
 
 Pricing, payment provider and paid entitlements still need the founder's decisions. Real Google/mail/Meta integration and physical iOS/Android keyboard behavior remain separate release checks. See PROJECT_MEMORY for final verification results.
+
+## Build initialization follow-up
+
+The first Vercel preview had no database credentials and failed while Next inspected eagerly initialized route modules. Database initialization now occurs at the first actual operation. Static builds need no production credentials; a real database operation without configuration still fails clearly. Production pool settings and authentication rules are unchanged. Backend preview testing requires its own isolated database configuration. The missing-configuration regression is included in `pnpm test`.
