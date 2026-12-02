@@ -31,30 +31,38 @@ import * as relations from "./relations";
  * The client is cached on `globalThis` so dev hot-reload doesn't open a new connection on every
  * edit until the database refuses more.
  */
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error(
-    "DATABASE_URL is not set. For local work point it at the scratch database " +
-      "(see drizzle.config.ts); for Supabase use the pooler in session mode, port 5432.",
-  );
-}
-
 const globalForDb = globalThis as unknown as {
   __voxlaeSql?: ReturnType<typeof postgres>;
 };
 
-const sql =
-  globalForDb.__voxlaeSql ??
-  postgres(connectionString, {
+function createDatabase() {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error(
+      "DATABASE_URL is not set. For local work point it at the scratch database " +
+        "(see drizzle.config.ts); for Supabase use the pooler in session mode, port 5432.",
+    );
+  }
+  const client = globalForDb.__voxlaeSql ?? postgres(connectionString, {
     prepare: false,
     max: 5,
     idle_timeout: 20,
     connect_timeout: 10,
     max_lifetime: 60 * 30,
   });
+  if (process.env.NODE_ENV !== "production") globalForDb.__voxlaeSql = client;
+  return drizzle(client, { schema: { ...schema, ...relations } });
+}
 
-if (process.env.NODE_ENV !== "production") globalForDb.__voxlaeSql = sql;
+let database: ReturnType<typeof createDatabase> | undefined;
 
-export const db = drizzle(sql, { schema: { ...schema, ...relations } });
+// Next inspects route modules during a build. Static previews must not need a live database
+// merely to import those modules. The first actual database operation still requires configuration.
+export const db = new Proxy({} as ReturnType<typeof createDatabase>, {
+  get(_target, property) {
+    const current = database ??= createDatabase();
+    const value = Reflect.get(current, property, current);
+    return typeof value === "function" ? value.bind(current) : value;
+  },
+});
 export { schema, relations };
