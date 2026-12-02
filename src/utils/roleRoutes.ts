@@ -47,12 +47,10 @@ export const ROLE_ONBOARDING: Partial<Record<Role, string>> = {
  * /freelancer/{publicId}. Until they've saved a profile (no id yet) they're
  * sent to the editor instead. Pass `freelancerSlug` from UserContext.
  */
-export function getDashboardRoute(role: Role | null, freelancerSlug?: string | null): string {
-  if (!role) return '/';
-  if (role === Role.FREELANCER) {
-    return freelancerSlug ? `/f/${freelancerSlug}` : FREELANCER_PROFILE_EDITOR;
-  }
-  return ROLE_DASHBOARDS[role] || '/';
+export function getDashboardRoute(_role: Role | null, _freelancerSlug?: string | null): string {
+  // Parameters remain compatible with existing callers; every account shares this destination.
+  void _role; void _freelancerSlug;
+  return '/influencer/dashboard';
 }
 
 /** The freelancer's profile editor (where they build the public page). */

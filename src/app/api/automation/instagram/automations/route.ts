@@ -1,3 +1,4 @@
+import { recordActivation } from '@/domains/activation/service';
 import { requireRole, toAuthErrorResponse } from "@/lib/auth";
 import { fail, ok } from "@/lib/api-response";
 import {
@@ -32,7 +33,9 @@ export async function POST(request: Request) {
     if (!body || typeof body !== "object") {
       return fail("invalid_request", "Request body must be a JSON object", 400);
     }
-    return ok(await createAutomation(claims.userId, body));
+    const created = await createAutomation(claims.userId, body);
+    if (created.enabled) await recordActivation(claims.userId,'automation_enabled');
+    return ok(created);
   } catch (error) {
     const response = toAuthErrorResponse(error);
     if (response) return response;

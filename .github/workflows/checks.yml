@@ -1,0 +1,66 @@
+name: Project checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: voxlae_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d voxlae_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/voxlae_test
+      JWT_SECRET: ci-only-test-key-never-use-outside-local-tests-12345678901234567890
+      ACCESS_MODE: open
+      OTP_DEV_MODE: 'true'
+      NEXT_PUBLIC_API_BASE_URL: /api
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_FEATURE_AUTOMATIONS: 'false'
+      TEST_BASE_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Apply migrations to the disposable database
+        run: >-
+          docker run --rm --network host
+          -v "$PWD/db/migration:/flyway/sql:ro"
+          redgate/flyway:12.4.0
+          -url=jdbc:postgresql://localhost:5432/voxlae_test
+          -user=postgres -password=postgres migrate
+      - run: pnpm check
+      - run: pnpm build
+      - name: Check local API behavior
+        shell: bash
+        run: |
+          pnpm start > /tmp/voxlae-ci.log 2>&1 &
+          APP_PID=$!
+          trap 'kill "$APP_PID" 2>/dev/null || true' EXIT
+          READY=false
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:3000/signin > /dev/null; then
+              READY=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" != true ]; then
+            cat /tmp/voxlae-ci.log
+            exit 1
+          fi
+          pnpm test:integration

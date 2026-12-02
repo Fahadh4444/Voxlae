@@ -310,6 +310,8 @@ export interface AuthResponse {
  * Extended /auth/me response with roles
  */
 export interface UserMeResponse {
+  /** Replacement for a session issued before the single-workspace transition. */
+  accessToken?: string;
   userId?: number;
   email: string;
   name?: string;
@@ -368,6 +370,7 @@ export interface SetPasswordRequest {
  * Email signup response (before OTP verification)
  */
 export interface EmailSignupResponse {
+  challengeId: string;
   message: string;
   email: string;
   requiresEmailVerification: boolean;
@@ -378,6 +381,7 @@ export interface EmailSignupResponse {
  * Email OTP verification request
  */
 export interface EmailOtpVerifyRequest {
+  challengeId: string;
   email: string;
   otp: string;
 }
@@ -386,6 +390,7 @@ export interface EmailOtpVerifyRequest {
  * Email OTP resend request
  */
 export interface EmailOtpResendRequest {
+  challengeId: string;
   email: string;
 }
 

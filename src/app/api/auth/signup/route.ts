@@ -7,8 +7,8 @@ import { authErrorResponse } from "@/lib/auth-errors";
 /**
  * POST /api/auth/signup — takes over from `AuthController.emailSignup`.
  *
- * Returns no tokens: the account exists but is unverified until the emailed code is entered at
- * `/api/auth/email/verify-otp`.
+ * Returns no tokens: pending credentials become an account only after the browser's signup
+ * challenge and emailed code are verified at `/api/auth/email/verify-otp`.
  */
 const schema = z.object({
   email: emailField,

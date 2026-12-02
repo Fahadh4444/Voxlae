@@ -41,7 +41,7 @@ function emitReconnectRequired(platform: string): void {
   reconnectHandlers.forEach(handler => handler(platform));
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api";
 
 // Check if user was previously authenticated (has access token)
 function wasAuthenticated(): boolean {

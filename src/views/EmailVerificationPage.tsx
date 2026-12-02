@@ -12,17 +12,17 @@ import { useNavigate, useLocation } from '@/lib/router';
 import { useUser } from '../context/UserContext';
 import { useUI } from '../context/UIContext';
 import { verifyEmailOtp, resendEmailOtp } from '../api/services';
-import { getDashboardRoute } from '../utils/roleRoutes';
 import '../styles/pages/EmailVerificationPage.css';
 
 const EmailVerificationPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, setIsNewUser } = useUser();
+  const { login, setOnboardingCompleted } = useUser();
   const { showToast } = useUI();
   
   // Get email from navigation state
-  const email = location.state?.email || localStorage.getItem('pendingVerificationEmail') || '';
+  const email = location.state?.email || sessionStorage.getItem('pendingVerificationEmail') || '';
+  const challengeId = location.state?.challengeId || sessionStorage.getItem('pendingVerificationChallenge') || '';
   
   // OTP input state (6 digits)
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
@@ -30,10 +30,10 @@ const EmailVerificationPage: React.FC = () => {
   const [resendCooldown, setResendCooldown] = useState(0);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  // Store email in localStorage for page refresh scenarios
+  // Keep the signup challenge in this browser tab across refreshes.
   useEffect(() => {
     if (email) {
-      localStorage.setItem('pendingVerificationEmail', email);
+      sessionStorage.setItem('pendingVerificationEmail', email);
     }
   }, [email]);
 
@@ -90,7 +90,7 @@ const EmailVerificationPage: React.FC = () => {
 
     try {
       setIsLoading(true);
-      const response = await verifyEmailOtp({ email, otp: otpString });
+      const response = await verifyEmailOtp({ email, otp: otpString, challengeId });
       
       // Store auth data
       localStorage.setItem('accessToken', response.accessToken);
@@ -99,6 +99,8 @@ const EmailVerificationPage: React.FC = () => {
       localStorage.setItem('emailVerified', 'true');
       localStorage.setItem('isNewUser', String(response.isNewUser ?? true));
       localStorage.removeItem('pendingVerificationEmail');
+      sessionStorage.removeItem('pendingVerificationEmail');
+      sessionStorage.removeItem('pendingVerificationChallenge');
       
       // Login user
       login(response.name, response.email, response.accessToken, {
@@ -110,15 +112,8 @@ const EmailVerificationPage: React.FC = () => {
       
       showToast('Email verified successfully!', 'success');
       
-      // Navigate to role selection (new users without role)
-      if (response.isNewUser || !response.activeRole) {
-        setIsNewUser(true);
-        navigate('/select-role');
-      } else {
-        // Navigate to role-specific dashboard
-        const dashboardRoute = getDashboardRoute(response.activeRole);
-        navigate(dashboardRoute);
-      }
+      setOnboardingCompleted(!response.requiresOnboarding);
+      navigate('/influencer/dashboard', { replace: true });
     } catch (err) {
       console.error('[EmailVerification] Verify error:', err);
       showToast(err instanceof Error ? err.message : 'Verification failed. Please try again.', 'error');
@@ -136,7 +131,7 @@ const EmailVerificationPage: React.FC = () => {
     
     try {
       setIsLoading(true);
-      const response = await resendEmailOtp({ email });
+      const response = await resendEmailOtp({ email, challengeId });
       showToast('New verification code sent to your email', 'success');
       setResendCooldown(60); // 60 second cooldown
       setOtp(['', '', '', '', '', '']);
@@ -156,17 +151,17 @@ const EmailVerificationPage: React.FC = () => {
   };
 
   // Redirect if no email
-  if (!email) {
+  if (!email || !challengeId) {
     return (
       <div className="email-verification-page">
         <div className="verification-container">
           <h1>Verification Required</h1>
-          <p>No email address found. Please sign up again.</p>
+          <p>Please sign up again to start a new verification.</p>
           <button 
             className="vx-btn vx-btn--primary"
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/signup')}
           >
-            Go Back
+            Sign up again
           </button>
         </div>
       </div>
@@ -198,6 +193,7 @@ const EmailVerificationPage: React.FC = () => {
               }}
               type="text"
               inputMode="numeric"
+              aria-label={`Verification code digit ${index + 1} of 6`}
               maxLength={1}
               value={digit}
               onChange={e => handleOtpChange(index, e.target.value)}

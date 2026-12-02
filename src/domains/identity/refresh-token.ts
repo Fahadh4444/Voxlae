@@ -27,13 +27,13 @@ export class InvalidRefreshTokenError extends Error {
   }
 }
 
-export async function createRefreshToken(userId: number): Promise<string> {
+export async function createRefreshToken(userId: number, executor: Pick<typeof db, "execute"> = db): Promise<string> {
   // The Java used a bare UUIDv4. `randomUUID` is the same primitive from the same kind of CSPRNG,
   // so the token space and guessability are unchanged.
   const token = crypto.randomUUID();
   const expiresAt = new Date(Date.now() + REFRESH_TTL_MS).toISOString();
 
-  await db.execute(sql`
+  await executor.execute(sql`
     INSERT INTO jwt_refresh_tokens (token, user_id, expires_at, revoked, created_at)
     VALUES (${token}, ${userId}, ${expiresAt}, false, now())
   `);
@@ -81,6 +81,8 @@ export async function rotateRefreshToken(oldToken: string): Promise<{
   const verified = await verifyRefreshToken(oldToken);
 
   return db.transaction(async (tx) => {
+    // Password changes lock the same user before revoking sessions. Rotation must wait for them.
+    await tx.execute(sql`SELECT user_id FROM users WHERE user_id = ${verified.userId} FOR UPDATE`);
     // Conditional on `revoked = false`: if a concurrent request already rotated this token, this
     // updates nothing and we refuse rather than minting a second live token from one old one.
     const revoked = await tx.execute<{ id: number }>(sql`

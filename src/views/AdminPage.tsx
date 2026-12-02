@@ -12,6 +12,12 @@ import '../styles/pages/AdminPage.css';
 
 const TOOLS = [
   {
+    to: "/admin/activation",
+    title: "Creator activation",
+    desc: "See how new creators publish their Store and set up Instagram DM.",
+    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 20V10m8 10V4m8 16v-7M2 22h20"/></svg>,
+  },
+  {
     to: '/admin/waitlist',
     title: 'Waitlist',
     desc: 'Approve people, send invite links, and let existing accounts back in.',
@@ -29,7 +35,7 @@ const AdminPage: React.FC = () => (
   <div className="admin-page">
     <header className="admin-page__header">
       <h1>Admin</h1>
-      <p>Only visible to admins. More tools will appear here.</p>
+      <p>Manage access and understand creator progress.</p>
     </header>
 
     <div className="admin-page__tools">

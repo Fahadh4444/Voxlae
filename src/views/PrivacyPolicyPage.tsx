@@ -29,7 +29,7 @@ const PrivacyPolicyPage: React.FC = () => {
             Back to Home
           </Link>
           <h1 className="privacy-title">Privacy Policy</h1>
-          <p className="privacy-updated">Last updated: July 29, 2026</p>
+          <p className="privacy-updated">Last updated: December 2, 2026</p>
         </header>
 
         <div className="privacy-content">
@@ -94,6 +94,15 @@ const PrivacyPolicyPage: React.FC = () => {
               <li>
                 <strong>Automation Data:</strong> If you use Instagram Automations, the comment and
                 messaging data required to run the automations you configure (see Section 6).
+              </li>
+              <li>
+                <strong>Workspace Progress:</strong> We record the first time your account completes
+                verification, workspace setup, Store creation/publication, Store link copying,
+                Instagram connection and automation setup. These account-linked milestones help us
+                understand setup difficulties. They do not collect message content, link destinations,
+                IP addresses or third-party advertising identifiers. Authorized admins see aggregate
+                funnels. Milestones are removed when your account is deleted. Copying a Store link
+                indicates intent to share, rather than proof that it was posted or visited.
               </li>
               <li>
                 <strong>Feedback &amp; Support Communications:</strong> Feedback, support requests,

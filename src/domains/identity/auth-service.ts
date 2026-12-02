@@ -1,8 +1,10 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { recordActivation } from "@/domains/activation/service";
 import { signAccessToken, type Role } from "./jwt";
-import { createRefreshToken, revokeAllUserTokens } from "./refresh-token";
-import { verifyGoogleIdToken } from "./google-auth";
+import { createRefreshToken } from "./refresh-token";
+import { verifyGoogleIdToken, InvalidGoogleTokenError } from "./google-auth";
+import { ensureCreatorRole } from "./roles";
 import { assertAccess, isAdminEmail } from "./access";
 import { claimWaitlistSpot, consumeInvite } from "@/domains/waitlist";
 import { hashPassword, verifyPassword } from "./password";
@@ -10,20 +12,14 @@ import {
   generateAndSendOtp,
   maskEmail,
   verifyOtp,
-  OTP_TYPE_EMAIL,
+  sendSignupChallenge,
+  reserveSignupVerification,
+  matchesOtp,
+  InvalidOtpError,
   OTP_TYPE_PASSWORD_RESET,
 } from "./otp";
 
-/**
- * Google sign-in. Ports `AuthService.authenticateWithGoogle`.
- *
- * Its four branches are preserved exactly, because they decide whether a returning user is sent
- * back through onboarding:
- *   A. no user, no onboarding columns  -> create a partial user, requiresOnboarding = true
- *   B. no user, with columns           -> create a full user,    requiresOnboarding = false
- *   C. user exists                     -> requiresOnboarding = !onboardingCompleted
- *   D. user exists, columns, not yet onboarded -> apply the columns, requiresOnboarding = false
- */
+/** Google sign-in requires a verified inbox before creating or adopting an account. */
 
 export interface AuthResponse {
   accessToken: string;
@@ -47,122 +43,46 @@ export async function authenticateWithGoogle(
   columns?: OnboardingColumns | null,
 ): Promise<AuthResponse> {
   const google = await verifyGoogleIdToken(idToken);
-  // Before any row is written: while invite-only, a Google sign-in from an unknown address must not
-  // even create the account.
-  await assertAccess(google.email);
-
-  const existing = await db.execute<{
-    user_id: number;
-    name: string | null;
-    email: string;
-    onboarding_completed: boolean;
-    email_verified: boolean | null;
-    provider: string | null;
-    active_role: string | null;
-  }>(sql`
-    SELECT user_id, name, email, onboarding_completed, email_verified, provider, active_role
-    FROM users WHERE lower(email) = lower(${google.email})
-  `);
-
-  let userId: number;
-  let requiresOnboarding: boolean;
-  let name: string;
-
-  if (!existing[0]) {
-    // Cases A/B — a new user either way; `columns` decides whether onboarding is already done.
-    const displayName = columns?.name || google.name || "";
-    const onboardingCompleted = Boolean(columns);
-    const inserted = await db.execute<{ user_id: number }>(sql`
-      INSERT INTO users (name, email, provider, email_verified, onboarding_completed, last_login_at,
-                         created_at)
-      VALUES (${displayName}, ${google.email}, 'GOOGLE', true, ${onboardingCompleted}, now(), now())
-      RETURNING user_id
+  if (!google.emailVerified) throw new InvalidGoogleTokenError("Google email must be verified");
+  const email = google.email.toLowerCase().trim();
+  await assertAccess(email);
+  const user = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${email}, 0))`);
+    const [existing] = await tx.execute<UserRow>(sql`
+      SELECT user_id, name, email_verified, onboarding_completed FROM users
+      WHERE lower(email) = ${email} FOR UPDATE
     `);
-    userId = Number(inserted[0].user_id);
-    // Approved off the waitlist: mark them joined and give them the role they asked for.
-    await claimWaitlistSpot(userId, google.email);
-    requiresOnboarding = !onboardingCompleted;
-    name = displayName;
-  } else {
-    const user = existing[0];
-    userId = Number(user.user_id);
-    name = user.name || google.name || "";
-
-    if (columns && !user.onboarding_completed) {
-      // Case D
-      await db.execute(sql`
-        UPDATE users
-        SET onboarding_completed = true,
-            name = ${columns.name || user.name || google.name || ""},
-            last_login_at = now()
-        WHERE user_id = ${userId}
+    if (!existing) {
+      const [created] = await tx.execute<{ user_id: number; name: string }>(sql`
+        INSERT INTO users (name, email, provider, email_verified, onboarding_completed, last_login_at, created_at)
+        VALUES (${columns?.name || google.name || ""}, ${email}, 'GOOGLE', true, ${Boolean(columns)}, now(), now())
+        RETURNING user_id, name
       `);
-      requiresOnboarding = false;
-      name = columns.name || name;
-    } else {
-      // Case C. `provider`/`email_verified` are backfilled for users created before Google
-      // sign-in existed, matching the Java's backward-compatibility branch.
-      requiresOnboarding = !user.onboarding_completed;
-      await db.execute(sql`
-        UPDATE users
-        SET last_login_at = now(),
-            provider = COALESCE(provider, 'GOOGLE'),
-            email_verified = CASE WHEN provider IS NULL THEN true ELSE email_verified END
-        WHERE user_id = ${userId}
-      `);
+      return created;
     }
-  }
-
-  const roleRows = await db.execute<{
-    role: string;
-    status: string;
-    verification_status: string;
-  }>(sql`
-    SELECT role, status, verification_status FROM user_roles WHERE user_id = ${userId}
-  `);
-
-  // A user with no roles is "new" — the frontend routes them to role selection.
-  const isNewUser = roleRows.length === 0;
-
-  // Ensure an active role exists once the user has any, matching `ensureActiveRole`.
-  let activeRole: Role | null = null;
-  if (roleRows.length > 0) {
-    const current = existing[0]?.active_role as Role | null | undefined;
-    activeRole = current ?? (roleRows[0].role as Role);
-    if (!current) {
-      await db.execute(sql`
-        UPDATE users SET active_role = ${activeRole} WHERE user_id = ${userId}
-      `);
+    // Credentials and profile submitted before inbox ownership was proven are untrusted.
+    const [updated] = await tx.execute<{ user_id: number; name: string }>(sql`
+      UPDATE users SET
+        password_hash = CASE WHEN email_verified IS DISTINCT FROM true THEN NULL ELSE password_hash END,
+        name = CASE WHEN email_verified IS DISTINCT FROM true THEN ${columns?.name || google.name || ""}
+                    WHEN ${Boolean(columns)} AND NOT onboarding_completed THEN ${columns?.name || existing.name || google.name || ""}
+                    ELSE name END,
+        provider = CASE WHEN email_verified IS DISTINCT FROM true THEN 'GOOGLE' ELSE COALESCE(provider, 'GOOGLE') END,
+        onboarding_completed = CASE WHEN email_verified IS DISTINCT FROM true THEN ${Boolean(columns)}
+                                    ELSE onboarding_completed OR ${Boolean(columns)} END,
+        email_verified = true, last_login_at = now()
+      WHERE user_id = ${existing.user_id} RETURNING user_id, name
+    `);
+    if (existing.email_verified !== true) {
+      await tx.execute(sql`UPDATE jwt_refresh_tokens SET revoked = true WHERE user_id = ${existing.user_id}`);
     }
-  }
-
-  const [freshUser] = await db.execute<{ email_verified: boolean | null }>(sql`
-    SELECT email_verified FROM users WHERE user_id = ${userId}
-  `);
-
-  const accessToken = await signAccessToken({
-    userId,
-    email: google.email,
-    roles: roleRows.map((r) => r.role as Role),
-    activeRole,
+    return updated;
   });
-  const refreshToken = await createRefreshToken(userId);
-
-  return {
-    accessToken,
-    refreshToken,
-    name,
-    email: google.email,
-    requiresOnboarding,
-    emailVerified: freshUser?.email_verified === true,
-    isNewUser,
-    activeRole,
-    roles: roleRows.map((r) => ({
-      role: r.role as Role,
-      status: r.status,
-      verificationStatus: r.verification_status,
-    })),
-  };
+  const userId = Number(user.user_id);
+  await claimWaitlistSpot(userId, email);
+  const auth = await buildAuthResponse(userId, email, user.name, true);
+  await recordActivation(userId, "account_verified");
+  return auth;
 }
 
 // ==================== SHARED ====================
@@ -179,54 +99,19 @@ async function buildAuthResponse(
   userId: number,
   email: string,
   name: string,
-  requiresOnboarding: boolean,
   emailVerified: boolean,
-  currentActiveRole: Role | null,
+  issuedRefreshToken?: string,
 ): Promise<AuthResponse> {
-  // Every email/password path that issues tokens ends here, so this is the catch-all gate for them.
   await assertAccess(email);
-
-  const roleRows = await db.execute<{
-    role: string;
-    status: string;
-    verification_status: string;
-  }>(sql`
-    SELECT role, status, verification_status FROM user_roles WHERE user_id = ${userId}
-  `);
-
-  let activeRole: Role | null = null;
-  if (roleRows.length > 0) {
-    activeRole = currentActiveRole ?? (roleRows[0].role as Role);
-    if (!currentActiveRole) {
-      await db.execute(sql`
-        UPDATE users SET active_role = ${activeRole} WHERE user_id = ${userId}
-      `);
-    }
-  }
-
-  const accessToken = await signAccessToken({
-    userId,
-    email,
-    roles: roleRows.map((r) => r.role as Role),
-    activeRole,
-  });
-  const refreshToken = await createRefreshToken(userId);
-
+  const creator = await ensureCreatorRole(userId);
+  const accessToken = await signAccessToken({ userId, email, roles: ["INFLUENCER"], activeRole: "INFLUENCER" });
+  const refreshToken = issuedRefreshToken ?? await createRefreshToken(userId);
   return {
-    accessToken,
-    refreshToken,
-    name,
-    email,
-    requiresOnboarding,
-    emailVerified,
-    // "New" means no roles yet — the frontend routes these users to role selection.
-    isNewUser: roleRows.length === 0,
-    activeRole,
-    roles: roleRows.map((r) => ({
-      role: r.role as Role,
-      status: r.status,
-      verificationStatus: r.verification_status,
-    })),
+    accessToken, refreshToken, name, email, emailVerified,
+    requiresOnboarding: creator.status !== "ACTIVE",
+    isNewUser: false,
+    activeRole: "INFLUENCER",
+    roles: [creator],
   };
 }
 
@@ -285,7 +170,7 @@ export class AccountGoneError extends Error {
   }
 }
 
-/** 403 EMAIL_NOT_VERIFIED — a fresh code has already been sent when this is thrown. */
+/** Legacy 403 EMAIL_NOT_VERIFIED response, retained for compatible error mapping. */
 export class EmailNotVerifiedError extends Error {
   constructor(public readonly email: string) {
     super("Please verify your email before logging in");
@@ -300,6 +185,7 @@ export interface EmailSignupResponse {
   email: string;
   requiresEmailVerification: boolean;
   devOtp: string | null;
+  challengeId: string;
 }
 
 /** `Bob` from `bob@example.com`, matching `deriveNameFromEmail`. */
@@ -312,10 +198,8 @@ function deriveNameFromEmail(email: string): string {
 /**
  * Email + password signup. Ports `AuthService.signupWithEmail`.
  *
- * An existing *unverified* account re-sends the code instead of erroring. That branch is load-
- * bearing: without it, a user who closed the tab before entering the code can never sign up again
- * with that address and cannot reset a password they never finished setting, so the address is
- * permanently stuck.
+ * Each attempt stores its own pending credentials. Existing unverified rows are adopted only
+ * after that exact challenge is proven; another signup cannot replace its password.
  */
 export async function signupWithEmail(
   email: string,
@@ -326,69 +210,68 @@ export async function signupWithEmail(
   await assertAccess(normalized);
   const existing = await findUserByEmail(normalized);
 
-  if (existing) {
-    if (existing.email_verified !== true) {
-      const devOtp = await generateAndSendOtp(normalized, OTP_TYPE_EMAIL);
-      return {
-        message: "Verification code sent to your email",
-        email: normalized,
-        requiresEmailVerification: true,
-        devOtp,
-      };
-    }
-    throw new UserAlreadyExistsError(normalized);
-  }
-
-  const passwordHash = await hashPassword(password);
-  await db.execute(sql`
-    INSERT INTO users (email, name, password_hash, provider, email_verified, onboarding_completed,
-                       created_at)
-    VALUES (${normalized}, ${name || deriveNameFromEmail(normalized)}, ${passwordHash},
-            'EMAIL', false, false, now())
-  `);
-  console.info(`[auth] created unverified email user ${maskEmail(normalized)}`);
-
-  const devOtp = await generateAndSendOtp(normalized, OTP_TYPE_EMAIL);
+  if (existing?.email_verified === true) throw new UserAlreadyExistsError(normalized);
+  const challenge = await sendSignupChallenge(normalized, {
+    passwordHash: await hashPassword(password),
+    name: name?.trim() || deriveNameFromEmail(normalized),
+  });
   return {
     message: "Verification code sent to your email",
     email: normalized,
     requiresEmailVerification: true,
-    devOtp,
+    ...challenge,
   };
 }
 
 /**
  * Verify the signup code and issue tokens. Ports `AuthService.verifyEmailOtp`.
  *
- * Returns `requiresOnboarding: true` / `isNewUser: true` unconditionally, as the Java did — a
- * freshly verified email account has no roles and no profile yet.
+ * Challenge consumption and credential adoption share one transaction. Legacy unbound email
+ * codes cannot promote a password supplied before the inbox owner started this signup.
  */
 export async function verifyEmailOtp(
   email: string,
   otp: string,
+  challengeId: string,
 ): Promise<AuthResponse> {
   const normalized = email.toLowerCase().trim();
-  await verifyOtp(normalized, otp, OTP_TYPE_EMAIL);
-
-  const user = await findUserByEmail(normalized);
-  if (!user) throw new InvalidCredentialsError();
-
-  await db.execute(sql`
-    UPDATE users SET email_verified = true, last_login_at = now()
-    WHERE user_id = ${user.user_id}
-  `);
-  console.info(`[auth] email verified for ${maskEmail(normalized)}`);
-  // An approved waitlist member who signed up with email: mark joined, add the role they picked.
-  await claimWaitlistSpot(Number(user.user_id), normalized);
-
-  return buildAuthResponse(
-    Number(user.user_id),
-    user.email,
-    user.name ?? "",
-    true,
-    true,
-    user.active_role as Role | null,
-  );
+  await assertAccess(normalized);
+  await reserveSignupVerification(normalized);
+  const user = await db.transaction(async (tx) => {
+    const [challenge] = await tx.execute<{ password_hash: string; name: string; code: string }>(sql`
+      SELECT password_hash, name, code FROM signup_challenges
+      WHERE id = ${challengeId} AND email = ${normalized} AND expires_at > now() FOR UPDATE
+    `);
+    if (!challenge || !matchesOtp(otp, challenge.code)) throw new InvalidOtpError("Invalid or expired signup code. Please try again or sign up again.");
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${normalized}, 0))`);
+    const [existing] = await tx.execute<UserRow>(sql`
+      SELECT user_id, email_verified FROM users WHERE lower(email) = ${normalized} FOR UPDATE
+    `);
+    if (existing?.email_verified === true) throw new InvalidOtpError("Email already verified. Please sign in.");
+    let userId: number;
+    if (existing) {
+      userId = Number(existing.user_id);
+      await tx.execute(sql`
+        UPDATE users SET password_hash = ${challenge.password_hash}, name = ${challenge.name},
+          provider = 'EMAIL', email_verified = true, onboarding_completed = false, last_login_at = now()
+        WHERE user_id = ${userId}
+      `);
+      await tx.execute(sql`UPDATE jwt_refresh_tokens SET revoked = true WHERE user_id = ${userId}`);
+    } else {
+      const [created] = await tx.execute<{ user_id: number }>(sql`
+        INSERT INTO users (email, name, password_hash, provider, email_verified, onboarding_completed, last_login_at, created_at)
+        VALUES (${normalized}, ${challenge.name}, ${challenge.password_hash}, 'EMAIL', true, false, now(), now())
+        RETURNING user_id
+      `);
+      userId = Number(created.user_id);
+    }
+    await tx.execute(sql`DELETE FROM signup_challenges WHERE id = ${challengeId}`);
+    return { userId, name: challenge.name };
+  });
+  await claimWaitlistSpot(user.userId, normalized);
+  const auth = await buildAuthResponse(user.userId, normalized, user.name, true);
+  await recordActivation(user.userId, "account_verified");
+  return auth;
 }
 
 /**
@@ -406,46 +289,56 @@ export async function signupWithInvite(
 ): Promise<AuthResponse> {
   const { email } = await consumeInvite(token);
   const normalized = email.toLowerCase().trim();
-  if (await findUserByEmail(normalized)) throw new UserAlreadyExistsError(normalized);
-
   const passwordHash = await hashPassword(password);
   const displayName = name.trim() || deriveNameFromEmail(normalized);
-  const inserted = await db.execute<{ user_id: number }>(sql`
-    INSERT INTO users (email, name, password_hash, provider, email_verified, onboarding_completed,
-                       last_login_at, created_at)
-    VALUES (${normalized}, ${displayName}, ${passwordHash}, 'EMAIL', true, false, now(), now())
-    RETURNING user_id
-  `);
-  const userId = Number(inserted[0].user_id);
+  const userId = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${normalized}, 0))`);
+    const [existing] = await tx.execute<UserRow>(sql`
+      SELECT user_id, email_verified FROM users WHERE lower(email) = ${normalized} FOR UPDATE
+    `);
+    if (existing?.email_verified === true) throw new UserAlreadyExistsError(normalized);
+    if (existing) {
+      await tx.execute(sql`
+        UPDATE users SET name = ${displayName}, password_hash = ${passwordHash}, provider = 'EMAIL',
+          email_verified = true, onboarding_completed = false, last_login_at = now()
+        WHERE user_id = ${existing.user_id}
+      `);
+      await tx.execute(sql`UPDATE jwt_refresh_tokens SET revoked = true WHERE user_id = ${existing.user_id}`);
+      return Number(existing.user_id);
+    }
+    const [created] = await tx.execute<{ user_id: number }>(sql`
+      INSERT INTO users (email, name, password_hash, provider, email_verified, onboarding_completed, last_login_at, created_at)
+      VALUES (${normalized}, ${displayName}, ${passwordHash}, 'EMAIL', true, false, now(), now()) RETURNING user_id
+    `);
+    return Number(created.user_id);
+  });
   await claimWaitlistSpot(userId, normalized);
   console.info(`[auth] created account from invite ${maskEmail(normalized)}`);
 
-  return buildAuthResponse(userId, normalized, displayName, true, true, null);
+  const auth = await buildAuthResponse(userId, normalized, displayName, true);
+  await recordActivation(userId, "account_verified");
+  return auth;
 }
 
 /** Resend the signup code. Refuses for an already-verified address, as the Java did. */
-export async function resendOtp(email: string): Promise<EmailSignupResponse> {
+export async function resendOtp(email: string, challengeId: string): Promise<EmailSignupResponse> {
   const normalized = email.toLowerCase().trim();
+  await assertAccess(normalized);
   const user = await findUserByEmail(normalized);
-  if (!user) throw new InvalidCredentialsError();
-  if (user.email_verified === true) {
-    throw new InvalidCredentialsError("Email already verified");
-  }
-
-  const devOtp = await generateAndSendOtp(normalized, OTP_TYPE_EMAIL);
+  if (user?.email_verified === true) throw new InvalidOtpError("Email already verified. Please sign in.");
+  const challenge = await sendSignupChallenge(normalized, { challengeId });
   return {
     message: "Verification code sent to your email",
     email: normalized,
     requiresEmailVerification: true,
-    devOtp,
+    ...challenge,
   };
 }
 
 /**
  * Email + password login. Ports `AuthService.loginWithEmail`.
  *
- * An unverified account gets a new code and a 403 rather than a 401, because the two mean different
- * things to the UI: "wrong password" versus "go enter the code we just sent you".
+ * Legacy unverified rows must restart signup so their password is attached to a new challenge.
  */
 export async function loginWithEmail(
   email: string,
@@ -464,23 +357,23 @@ export async function loginWithEmail(
   await assertAccess(normalized);
 
   if (user.email_verified !== true) {
-    await generateAndSendOtp(normalized, OTP_TYPE_EMAIL);
-    throw new EmailNotVerifiedError(normalized);
+    throw new InvalidCredentialsError("Signup is incomplete. Please sign up again to verify your email and set your password.");
   }
 
-  await db.execute(sql`
-    UPDATE users SET last_login_at = now() WHERE user_id = ${user.user_id}
-  `);
+  // Recheck the hash and issue the refresh token while holding the same lock password changes use.
+  // Otherwise a login that checked the old hash could mint a session just after all sessions were revoked.
+  const refreshToken = await db.transaction(async (tx) => {
+    const [locked] = await tx.execute<UserRow>(sql`
+      SELECT password_hash, email_verified FROM users WHERE user_id = ${user.user_id} FOR UPDATE
+    `);
+    if (!locked || locked.email_verified !== true || !(await verifyPassword(password, locked.password_hash))) {
+      throw new InvalidCredentialsError();
+    }
+    await tx.execute(sql`UPDATE users SET last_login_at = now() WHERE user_id = ${user.user_id}`);
+    return createRefreshToken(Number(user.user_id), tx);
+  });
   console.info(`[auth] email login ${maskEmail(normalized)}`);
-
-  return buildAuthResponse(
-    Number(user.user_id),
-    user.email,
-    user.name ?? "",
-    user.onboarding_completed !== true,
-    true,
-    user.active_role as Role | null,
-  );
+  return buildAuthResponse(Number(user.user_id), user.email, user.name ?? "", true, refreshToken);
 }
 
 /**
@@ -524,11 +417,13 @@ export async function resetPassword(
   if (!user) throw new InvalidCredentialsError();
 
   const passwordHash = await hashPassword(newPassword);
-  await db.execute(sql`
-    UPDATE users SET password_hash = ${passwordHash}, email_verified = true
-    WHERE user_id = ${user.user_id}
-  `);
-  await revokeAllUserTokens(Number(user.user_id));
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT user_id FROM users WHERE user_id = ${user.user_id} FOR UPDATE`);
+    await tx.execute(sql`
+      UPDATE users SET password_hash = ${passwordHash}, email_verified = true WHERE user_id = ${user.user_id}
+    `);
+    await tx.execute(sql`UPDATE jwt_refresh_tokens SET revoked = true WHERE user_id = ${user.user_id} AND revoked = false`);
+  });
   console.info(`[auth] password reset completed for ${maskEmail(normalized)}`);
 }
 
@@ -545,22 +440,18 @@ export async function setPassword(
   currentPassword: string | null | undefined,
   newPassword: string,
 ): Promise<void> {
-  const rows = await db.execute<{ password_hash: string | null }>(sql`
-    SELECT password_hash FROM users WHERE user_id = ${userId}
-  `);
-  const user = rows[0];
-  if (!user) throw new InvalidCredentialsError();
-
-  if (user.password_hash) {
-    if (!currentPassword || !(await verifyPassword(currentPassword, user.password_hash))) {
+  const passwordHash = await hashPassword(newPassword);
+  await db.transaction(async (tx) => {
+    const [user] = await tx.execute<{ password_hash: string | null }>(sql`
+      SELECT password_hash FROM users WHERE user_id = ${userId} FOR UPDATE
+    `);
+    if (!user) throw new InvalidCredentialsError();
+    if (user.password_hash && (!currentPassword || !(await verifyPassword(currentPassword, user.password_hash)))) {
       throw new InvalidCredentialsError("Current password is incorrect");
     }
-  }
-
-  const passwordHash = await hashPassword(newPassword);
-  await db.execute(sql`
-    UPDATE users SET password_hash = ${passwordHash} WHERE user_id = ${userId}
-  `);
+    await tx.execute(sql`UPDATE users SET password_hash = ${passwordHash} WHERE user_id = ${userId}`);
+    await tx.execute(sql`UPDATE jwt_refresh_tokens SET revoked = true WHERE user_id = ${userId} AND revoked = false`);
+  });
   console.info(`[auth] password set for user ${userId}`);
 }
 
@@ -608,40 +499,17 @@ export async function getMe(
   const user = userRows[0];
   if (!user) throw new AccountGoneError();
 
-  const roleRows = await db.execute<{
-    role: string;
-    status: string;
-    verification_status: string;
-  }>(sql`
-    SELECT role, status, verification_status FROM user_roles WHERE user_id = ${userId}
-  `);
-
-  let activeRole = (user.active_role as Role | null) ?? null;
-  if (!activeRole && roleRows.length > 0) {
-    activeRole = roleRows[0].role as Role;
-    await db.execute(sql`
-      UPDATE users SET active_role = ${activeRole} WHERE user_id = ${userId}
-    `);
-  }
-
-  const slugRows = await db.execute<{ profile_slug: string | null }>(sql`
-    SELECT profile_slug FROM freelancer_profiles WHERE user_id = ${userId}
-  `);
-
+  const creator = await ensureCreatorRole(userId);
   return {
     userId,
     email: emailFromToken,
     name: user.name ?? null,
-    roles: roleRows.map((r) => ({
-      role: r.role as Role,
-      status: r.status,
-      verificationStatus: r.verification_status,
-    })),
-    activeRole,
-    isNewUser: roleRows.length === 0,
+    roles: [creator],
+    activeRole: "INFLUENCER",
+    isNewUser: false,
     emailVerified: user.email_verified === true,
-    onboardingCompleted: user.onboarding_completed === true,
-    freelancerSlug: slugRows[0]?.profile_slug ?? null,
+    onboardingCompleted: creator.status === "ACTIVE",
+    freelancerSlug: null,
     hasPassword: Boolean(user.password_hash),
     isAdmin: isAdminEmail(user.email),
   };

@@ -24,42 +24,13 @@ import {
   lookupInvite,
   signupWithInvite,
 } from '../../api/services';
-import { AuthResponse, EmailSignupResponse, InviteInfo, Role, WaitlistRole } from '../../api/types';
+import { AuthResponse, EmailSignupResponse, InviteInfo, Role, UserMeResponse } from '../../api/types';
 import { ApiError } from '../../api/api';
 import { FEATURES } from '../../config/features';
 import WaitlistForm from './WaitlistForm';
-import { getDashboardRoute, getOnboardingRoute } from '../../utils/roleRoutes';
+import GoogleSignInButton from './GoogleSignInButton';
+import Link from 'next/link';
 import '../../styles/components/AuthModal.css';
-
-/* ── Google Identity Services type ── */
-declare global {
-  interface Window {
-    google?: {
-      accounts: {
-        id: {
-          initialize: (config: {
-            client_id: string;
-            callback: (response: { credential: string }) => void;
-            auto_select?: boolean;
-            cancel_on_tap_outside?: boolean;
-          }) => void;
-          renderButton: (
-            parent: HTMLElement,
-            options: {
-              theme?: 'outline' | 'filled_blue' | 'filled_black';
-              size?: 'large' | 'medium' | 'small';
-              text?: 'signin_with' | 'signup_with' | 'continue_with' | 'signin';
-              shape?: 'rectangular' | 'pill' | 'circle' | 'square';
-              logo_alignment?: 'left' | 'center';
-              width?: number;
-            }
-          ) => void;
-          prompt: () => void;
-        };
-      };
-    };
-  }
-}
 
 type AuthView =
   | 'providers'
@@ -99,6 +70,9 @@ const PasswordField: React.FC<{
           id={id}
           type={revealed ? 'text' : 'password'}
           placeholder={placeholder}
+          required
+          minLength={id === 'login-password' ? undefined : 8}
+          autoComplete={id === 'login-password' ? 'current-password' : 'new-password'}
           value={value}
           onChange={onChange}
           disabled={disabled}
@@ -108,7 +82,6 @@ const PasswordField: React.FC<{
           className="auth-modal__field-toggle"
           onClick={() => setRevealed(v => !v)}
           aria-label={revealed ? 'Hide password' : 'Show password'}
-          tabIndex={-1}
         >
           {revealed ? (
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -137,8 +110,6 @@ interface AuthModalProps {
   mode?: 'signin' | 'signup';
   /** `page` renders the same content as a card for the /signin and /signup pages: no backdrop or close. */
   variant?: 'modal' | 'page';
-  /** Pre-selects who they are on the waitlist form, e.g. from a "Find talent" CTA. */
-  waitlistRole?: WaitlistRole;
   /** From an invite email (`/signup?invite=…`): shows "Create your account" for the invited email. */
   inviteToken?: string;
 }
@@ -148,24 +119,22 @@ const AuthModal: React.FC<AuthModalProps> = ({
   onClose, 
   mode = 'signin',
   variant = 'modal',
-  waitlistRole,
   inviteToken,
 }) => {
   const isPage = variant === 'page';
+  const Title = isPage ? 'h1' : 'h2';
   // While invite-only there is no sign-up: the providers view always means "sign in".
   const signinMode = FEATURES.waitlist || mode === 'signin';
   const initialView: AuthView = inviteToken
     ? 'invite-loading'
     : FEATURES.waitlist && mode === 'signup'
       ? 'waitlist'
-      : 'providers';
+      : isPage ? (mode === 'signin' ? 'email-login' : 'email-signup') : 'providers';
   /** Set when a sign-in was refused because the email is not approved yet. */
   const [waitlistNotice, setWaitlistNotice] = useState<string | null>(null);
   const navigate = useNavigate();
-  const { login, setOnboardingCompleted, setIsNewUser } = useUser();
+  const { login, setOnboardingCompleted } = useUser();
   const { showToast, setAuthTransition } = useUI();
-  const googleBtnRef = useRef<HTMLDivElement>(null);
-  const googleInitRef = useRef(false);
 
   // Auth state
   const [currentView, setCurrentView] = useState<AuthView>(initialView);
@@ -230,97 +199,30 @@ const AuthModal: React.FC<AuthModalProps> = ({
     setCurrentView('waitlist');
   }, []);
 
-  // Handle successful auth response
+  // Every successful auth path receives the same creator workspace from the server.
   const handleAuthSuccess = useCallback(async (data: AuthResponse) => {
-    // Show the global full-screen loader now so there's no flash of the landing
-    // page between the modal closing and the destination route mounting.
     setAuthTransition(true);
     localStorage.setItem('accessToken', data.accessToken);
-    localStorage.setItem('userName', data.name);
-    localStorage.setItem('email', data.email);
-    localStorage.setItem('requiresOnboarding', JSON.stringify(data.requiresOnboarding));
-    localStorage.setItem('isNewUser', String(data.isNewUser ?? true));
-    localStorage.setItem('emailVerified', String(data.emailVerified ?? false));
-
+    let profile: Partial<UserMeResponse> = {};
     try {
-      // Fetch user roles to determine navigation
-      const userInfo = await getCurrentUser();
-      const roles = userInfo.roles || [];
-      const activeRole = roles.length > 0 ? roles[0].role : null;
-
-      // Update context with complete user info
-      login(data.name, data.email, data.accessToken, {
-        isNewUser: userInfo.isNewUser,
-        emailVerified: userInfo.emailVerified,
-        roles: roles,
-        activeRole: activeRole,
-      });
-
-      // Store roles in localStorage
-      localStorage.setItem('userRoles', JSON.stringify(roles));
-      localStorage.setItem('isNewUser', String(userInfo.isNewUser));
-      localStorage.setItem('requiresOnboarding', String(!userInfo.onboardingCompleted));
-
-      onClose();
-
-      // Wait for state to propagate before navigation
-      // This ensures RoleProtectedRoute sees the updated activeRole
-      setTimeout(() => {
-        // Check if this is a new user who needs role selection
-        if (userInfo.isNewUser || !activeRole) {
-          setIsNewUser(true);
-          navigate('/select-role');
-          return;
-        }
-
-        // Navigate based on user's active role
-        if (activeRole === Role.FREELANCER) {
-          // A freelancer's dashboard IS their public profile page
-          navigate(getDashboardRoute(Role.FREELANCER, userInfo.freelancerSlug));
-        } else if (activeRole === Role.BRAND) {
-          navigate('/brand/dashboard');
-        } else if (activeRole === Role.INFLUENCER) {
-          // Influencer flow - check if onboarding is needed
-          setOnboardingCompleted(userInfo.onboardingCompleted);
-          if (!userInfo.onboardingCompleted) {
-            const onboardingRoute = getOnboardingRoute(Role.INFLUENCER);
-            navigate(onboardingRoute || '/influencer/onboarding');
-          } else {
-            const dashboardRoute = getDashboardRoute(Role.INFLUENCER);
-            navigate(dashboardRoute);
-          }
-        } else {
-          // Fallback to role-specific dashboard
-          const dashboardRoute = getDashboardRoute(activeRole);
-          navigate(dashboardRoute);
-        }
-      }, 100);
-    } catch (err) {
-      console.error('[AuthModal] Failed to fetch user info:', err);
-      showToast('Authentication succeeded but failed to load user profile. Please refresh.', 'error');
-      
-      // Fallback: use basic login without role info
-      login(data.name, data.email, data.accessToken, {
-        isNewUser: data.isNewUser ?? true,
-        emailVerified: data.emailVerified ?? false,
-        roles: [],
-        activeRole: null,
-      });
-      
-      onClose();
-      
-      // Wait for state to propagate before navigation
-      setTimeout(() => {
-        if (data.isNewUser) {
-          setIsNewUser(true);
-          navigate('/select-role');
-        } else {
-          // Navigate to influencer dashboard as default fallback
-          navigate('/influencer/dashboard');
-        }
-      }, 100);
+      profile = await getCurrentUser();
+    } catch {
+      // The auth response already contains the role/setup state, so a failed profile probe
+      // can still land safely in the workspace and retry on the next page load.
+      showToast('Signed in. Your profile will finish loading in your workspace.', 'info');
     }
-  }, [login, setOnboardingCompleted, setIsNewUser, navigate, onClose, showToast, setAuthTransition]);
+    const completed = profile.onboardingCompleted ?? !data.requiresOnboarding;
+    login(profile.name || data.name, data.email, profile.accessToken || data.accessToken, {
+      isNewUser: false,
+      emailVerified: profile.emailVerified ?? data.emailVerified ?? false,
+      roles: profile.roles ?? data.roles ?? [],
+      activeRole: Role.INFLUENCER,
+      isAdmin: profile.isAdmin ?? false,
+    });
+    setOnboardingCompleted(completed);
+    if (!isPage) onClose();
+    navigate('/influencer/dashboard', { replace: true });
+  }, [login, setOnboardingCompleted, navigate, onClose, showToast, setAuthTransition, isPage]);
 
   // Google credential handler
   const handleGoogleCredential = useCallback(async (response: { credential: string }) => {
@@ -359,12 +261,10 @@ const AuthModal: React.FC<AuthModalProps> = ({
       
       // Email signup requires OTP verification
       if (data.requiresEmailVerification) {
-        // Stored where EmailVerificationPage reads it (localStorage), so a refresh on that page still
-        // knows the address. It used to be written to sessionStorage and read from localStorage, so
-        // this fallback never fired.
-        localStorage.setItem('pendingVerificationEmail', data.email);
+        sessionStorage.setItem('pendingVerificationEmail', data.email);
+        sessionStorage.setItem('pendingVerificationChallenge', data.challengeId);
         onClose();
-        navigate('/email-verification', { state: { email: data.email } });
+        navigate('/email-verification', { state: { email: data.email, challengeId: data.challengeId } });
         showToast('Verification code sent to your email', 'success');
       }
     } catch (err) {
@@ -418,7 +318,10 @@ const AuthModal: React.FC<AuthModalProps> = ({
     } catch (err) {
       console.error('[AuthModal] Email login error:', err);
       if (isWaitlistOnly(err)) sendToWaitlist(emailForm.email);
-      else showToast(err instanceof Error ? err.message : 'Login failed. Please try again.', 'error');
+      else if (err instanceof ApiError && (err.data as { error?: string } | null)?.error === 'EMAIL_NOT_VERIFIED') {
+        showToast('Signup is incomplete. Please sign up again to verify your email and set your password.', 'error');
+        navigate('/signup');
+      } else showToast(err instanceof Error ? err.message : 'Login failed. Please try again.', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -480,55 +383,6 @@ const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  /* ── Initialize Google Identity Services ── */
-  useEffect(() => {
-    if (!isOpen || (currentView !== 'providers' && currentView !== 'invite-signup')) return;
-
-    const initGIS = () => {
-      if (!window.google || googleInitRef.current) return;
-      const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-      if (!clientId) {
-        console.error('NEXT_PUBLIC_GOOGLE_CLIENT_ID is not set — the Google button will not render');
-        return;
-      }
-
-      window.google.accounts.id.initialize({
-        client_id: clientId,
-        callback: handleGoogleCredential,
-        auto_select: false,
-        cancel_on_tap_outside: true,
-      });
-
-      if (googleBtnRef.current) {
-        googleBtnRef.current.innerHTML = '';
-        window.google.accounts.id.renderButton(googleBtnRef.current, {
-          theme: 'outline',
-          size: 'large',
-          text: signinMode ? 'signin_with' : 'continue_with',
-          shape: 'rectangular',
-          logo_alignment: 'center',
-          width: 320,
-        });
-      }
-
-      googleInitRef.current = true;
-    };
-
-    googleInitRef.current = false;
-
-    if (window.google) {
-      setTimeout(initGIS, 50);
-    } else {
-      const interval = setInterval(() => {
-        if (window.google) {
-          initGIS();
-          clearInterval(interval);
-        }
-      }, 100);
-      return () => clearInterval(interval);
-    }
-  }, [isOpen, currentView, handleGoogleCredential, signinMode]);
-
   // Handle backdrop click
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
@@ -554,13 +408,17 @@ const AuthModal: React.FC<AuthModalProps> = ({
 
   if (!isOpen) return null;
 
+  const googleOption = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
+    <><div className="auth-modal__provider"><GoogleSignInButton onCredential={handleGoogleCredential} signin={signinMode} /></div><div className="auth-modal__divider"><span>or continue with email</span></div></>
+  ) : null;
+
   // Render different views
   const renderView = () => {
     switch (currentView) {
       case 'invite-loading':
         return (
           <div className="auth-modal__form">
-            <h2 className="auth-modal__title">Checking your invite…</h2>
+            <Title className="auth-modal__title">Checking your invite…</Title>
             <p className="auth-modal__subtitle">One moment.</p>
           </div>
         );
@@ -568,9 +426,9 @@ const AuthModal: React.FC<AuthModalProps> = ({
       case 'invite-error':
         return (
           <div className="auth-modal__form">
-            <h2 className="auth-modal__title">
+            <Title className="auth-modal__title">
               {inviteProblem?.code === 'invite_used' ? 'Invite already used' : "This invite link doesn't work"}
-            </h2>
+            </Title>
             <p className="auth-modal__subtitle">{inviteProblem?.message}</p>
             <button
               type="button"
@@ -593,14 +451,14 @@ const AuthModal: React.FC<AuthModalProps> = ({
       case 'invite-signup':
         return (
           <form className="auth-modal__form" onSubmit={handleInviteSignup}>
-            <h2 className="auth-modal__title">You&apos;re in! Create your account</h2>
+            <Title className="auth-modal__title">You&apos;re in! Create your account</Title>
             <p className="auth-modal__subtitle">
               Signing up as <b>{invite?.email}</b>
             </p>
 
             <div className="auth-modal__providers">
               <div className="auth-modal__provider">
-                <div ref={googleBtnRef} className="auth-modal__google-btn" />
+                <GoogleSignInButton onCredential={handleGoogleCredential} signin={signinMode} />
               </div>
             </div>
             <p className="auth-modal__hint">Use the Google account for {invite?.email}.</p>
@@ -642,17 +500,18 @@ const AuthModal: React.FC<AuthModalProps> = ({
       case 'waitlist':
         return (
           <WaitlistForm
-            defaultRole={waitlistRole}
+            page={isPage}
             notice={waitlistNotice}
-            onSignIn={() => { setWaitlistNotice(null); setCurrentView('providers'); }}
+            onSignIn={() => { setWaitlistNotice(null); if (isPage) navigate('/signin'); else setCurrentView('providers'); }}
           />
         );
 
       case 'email-signup':
         return (
           <form className="auth-modal__form" onSubmit={handleEmailSignup}>
-            <h2 className="auth-modal__title">Create your account</h2>
-            <p className="auth-modal__subtitle">Sign up with your email</p>
+            <Title className="auth-modal__title">Create your account</Title>
+            <p className="auth-modal__subtitle">Your next chapter starts here. Create a space for it.</p>
+            {isPage && googleOption}
             
             <div className="auth-modal__field">
               <label htmlFor="signup-name">Name</label>
@@ -660,6 +519,8 @@ const AuthModal: React.FC<AuthModalProps> = ({
                 id="signup-name"
                 type="text"
                 placeholder="Your name"
+                required
+                autoComplete="name"
                 value={emailForm.name}
                 onChange={(e) => setEmailForm(prev => ({ ...prev, name: e.target.value }))}
                 disabled={isLoading}
@@ -672,6 +533,8 @@ const AuthModal: React.FC<AuthModalProps> = ({
                 id="signup-email"
                 type="email"
                 placeholder="you@example.com"
+                required
+                autoComplete="email"
                 value={emailForm.email}
                 onChange={(e) => setEmailForm(prev => ({ ...prev, email: e.target.value }))}
                 disabled={isLoading}
@@ -691,22 +554,16 @@ const AuthModal: React.FC<AuthModalProps> = ({
               {isLoading ? 'Creating account...' : 'Create account'}
             </button>
             
-            <button 
-              type="button" 
-              className="auth-modal__back-btn"
-              onClick={() => setCurrentView('providers')}
-              disabled={isLoading}
-            >
-              ← Back to options
-            </button>
+            {isPage ? <p className="auth-modal__alternate">Already have an account? <Link href="/signin">Log in</Link></p> : <button type="button" className="auth-modal__back-btn" onClick={() => setCurrentView('providers')} disabled={isLoading}>← Back to options</button>}
           </form>
         );
 
       case 'email-login':
         return (
           <form className="auth-modal__form" onSubmit={handleEmailLogin}>
-            <h2 className="auth-modal__title">Welcome back</h2>
-            <p className="auth-modal__subtitle">Sign in with your email</p>
+            <Title className="auth-modal__title">Welcome back</Title>
+            <p className="auth-modal__subtitle">Your content, connections and tools are waiting.</p>
+            {isPage && googleOption}
             
             <div className="auth-modal__field">
               <label htmlFor="login-email">Email</label>
@@ -714,6 +571,8 @@ const AuthModal: React.FC<AuthModalProps> = ({
                 id="login-email"
                 type="email"
                 placeholder="you@example.com"
+                required
+                autoComplete="email"
                 value={emailForm.email}
                 onChange={(e) => setEmailForm(prev => ({ ...prev, email: e.target.value }))}
                 disabled={isLoading}
@@ -742,23 +601,16 @@ const AuthModal: React.FC<AuthModalProps> = ({
               Forgot password?
             </button>
 
-            <button
-              type="button"
-              className="auth-modal__back-btn"
-              onClick={() => setCurrentView('providers')}
-              disabled={isLoading}
-            >
-              ← Back to options
-            </button>
+            {isPage ? <p className="auth-modal__alternate">{currentView === 'email-login' ? <>New to Voxlae? <Link href="/signup">Create an account</Link></> : <>Already have an account? <Link href="/signin">Log in</Link></>}</p> : <button type="button" className="auth-modal__back-btn" onClick={() => setCurrentView('providers')} disabled={isLoading}>← Back to options</button>}
           </form>
         );
 
       case 'forgot-request':
         return (
           <form className="auth-modal__form" onSubmit={handleForgotRequest}>
-            <h2 className="auth-modal__title">Reset your password</h2>
+            <Title className="auth-modal__title">Reset your password</Title>
             <p className="auth-modal__subtitle">
-              Enter your email and we'll send you a reset code.
+              Enter your email and we&apos;ll send you a reset code.
             </p>
 
             <div className="auth-modal__field">
@@ -767,6 +619,8 @@ const AuthModal: React.FC<AuthModalProps> = ({
                 id="forgot-email"
                 type="email"
                 placeholder="you@example.com"
+                required
+                autoComplete="email"
                 value={emailForm.email}
                 onChange={(e) => setEmailForm(prev => ({ ...prev, email: e.target.value }))}
                 disabled={isLoading}
@@ -792,7 +646,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
       case 'forgot-reset':
         return (
           <form className="auth-modal__form" onSubmit={handleResetPassword}>
-            <h2 className="auth-modal__title">Enter your code</h2>
+            <Title className="auth-modal__title">Enter your code</Title>
             <p className="auth-modal__subtitle">
               We sent a 6-digit code to {emailForm.email || 'your email'}. It expires in 5 minutes.
             </p>
@@ -858,9 +712,9 @@ const AuthModal: React.FC<AuthModalProps> = ({
       default:
         return (
           <>
-            <h2 className="auth-modal__title">
+            <Title className="auth-modal__title">
               {signinMode ? 'Welcome back' : 'Get started'}
-            </h2>
+            </Title>
             <p className="auth-modal__subtitle">
               {signinMode 
                 ? 'Sign in to continue to VOXLAE' 
@@ -870,10 +724,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
             <div className="auth-modal__providers">
               {/* Google Sign In */}
               <div className="auth-modal__provider">
-                <div 
-                  ref={googleBtnRef} 
-                  className="auth-modal__google-btn"
-                />
+                <GoogleSignInButton onCredential={handleGoogleCredential} signin={signinMode} />
               </div>
 
               {/* Email Auth */}
@@ -906,7 +757,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
                 </>
               ) : mode === 'signin' ? (
                 <>
-                  Don't have an account?{' '}
+                  Don&apos;t have an account?{' '}
                   <button 
                     className="auth-modal__link"
                     onClick={() => setCurrentView('email-signup')}

@@ -1,0 +1,15 @@
+.acv-page .ws-heading select { display:block; margin-top:8px; padding:10px 12px; min-height:44px; border:1px solid var(--ws-border); border-radius:10px; background:var(--ws-card); color:var(--ws-ink); font:inherit; }
+.acv-page .ws-heading label { color:var(--ws-muted); font-size:13px; }
+.acv-note { color:var(--ws-muted); font-size:13px; line-height:1.8; }
+.acv-funnels { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; margin:26px 0; }
+.acv-funnel { min-width:0; border:1px solid var(--ws-border); border-radius:16px; background:var(--ws-card); padding:24px; }
+.acv-funnel h2 { color:var(--ws-ink); font-size:20px; margin:0 0 20px; }
+.acv-table { overflow-x:auto; }
+.acv-table table { width:100%; border-collapse:collapse; color:var(--ws-ink); font-size:13px; }
+.acv-table th,.acv-table td { padding:14px 10px; border-bottom:1px solid var(--ws-border); text-align:left; }
+.acv-table thead th { color:var(--ws-muted); font-weight:500; }
+.acv-table tbody th { font-weight:500; min-width:150px; }
+.acv-page a { color:var(--ws-ink); }
+.acv-page a:focus-visible,.acv-page select:focus-visible { outline:2px solid var(--ws-orange); outline-offset:4px; }
+@media(max-width:1050px) { .acv-funnels { grid-template-columns:1fr; } }
+@media(max-width:480px) { .acv-funnel { padding:18px; } .acv-table th,.acv-table td { padding:12px 6px; } }

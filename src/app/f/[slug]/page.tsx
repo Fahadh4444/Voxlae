@@ -5,6 +5,7 @@ import {
   getPublicProfileCard,
 } from "@/domains/freelancer/public-profile";
 import { SITE_URL } from "@/lib/env";
+import { Suspense } from 'react';
 
 /**
  * Public freelancer profile — a Server Component, unlike every other route in the port.
@@ -63,6 +64,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
+    robots: { index: false, follow: true },
     alternates: { canonical: `/f/${card.slug}` },
     openGraph: {
       type: "profile",
@@ -108,10 +110,10 @@ export default async function Page({ params }: Props) {
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
       )}
-      <FreelancerPublicProfilePage />
+      <Suspense><FreelancerPublicProfilePage /></Suspense>
     </>
   );
 }

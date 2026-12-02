@@ -1,260 +1,52 @@
-/* ============================================
-   VOXLAE DashboardLayout — Sidebar Layout
-   ============================================ */
+.vx-dashboard-layout { --ws-bg:#faf8f5; --ws-card:#fff; --ws-ink:#18253f; --ws-muted:#657186; --ws-border:#e9e6e2; --ws-soft:#f5f3ef; display:flex; min-height:100vh; min-height:100svh; background:var(--ws-bg); color:var(--ws-ink); }
+:root[data-theme="dark"] .vx-dashboard-layout { --ws-bg:#10192b; --ws-card:#182338; --ws-ink:#edf1fa; --ws-muted:#a5b2c9; --ws-border:#2a3549; --ws-soft:#202c41; }
+.vx-dashboard-layout__workspace { flex:1; min-width:0; margin-left:244px; }
+.vx-dashboard-layout__topbar { position:sticky; top:0; z-index:30; min-height:82px; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px clamp(24px,3.5vw,56px); border-bottom:1px solid var(--ws-border); background:var(--ws-bg); }
+.vx-dashboard-layout__breadcrumb { display:flex; align-items:center; gap:12px; font-size:13px; color:var(--ws-muted); }
+.vx-dashboard-layout__breadcrumb > strong { color:var(--ws-ink); font-weight:500; }
+.vx-dashboard-layout__profile { display:flex; align-items:center; gap:10px; min-height:44px; color:var(--ws-ink); text-decoration:none; font-size:13px; font-weight:500; border-radius:10px; padding:4px 7px; transition:background .18s; }
+.vx-dashboard-layout__profile > span:first-child { display:grid; place-items:center; width:34px; height:34px; border:1px solid #e0b894; border-radius:50%; background:#ffe3cb; color:#7b4629; font-size:13px; font-weight:700; }
+.vx-dashboard-layout__main { min-width:0; padding-bottom:40px; }
+.vx-dashboard-layout__main:focus { outline:none; }
+.vx-dashboard-layout__mobile-brand { display:none; text-decoration:none; color:var(--ws-ink); }
+.vx-dashboard-layout__skip { position:fixed; top:12px; left:260px; z-index:200; transform:translateY(-180%); padding:12px 18px; border-radius:8px; color:#14213b; background:#ffb583; font-size:14px; }
+.vx-dashboard-layout__skip:focus { transform:translateY(0); }
+.vx-dashboard-layout a:focus-visible,.vx-dashboard-layout button:focus-visible { outline:2px solid #c96c36; outline-offset:4px; }
+@media(max-width:900px) { .vx-dashboard-layout__workspace { margin-left:214px; } .vx-dashboard-layout__topbar { padding-inline:24px; } }
+@media(max-width:768px) { .vx-dashboard-layout__workspace { margin-left:0; padding-bottom:calc(96px + env(safe-area-inset-bottom)); } .vx-dashboard-layout__topbar { min-height:72px; padding:12px 20px; } .vx-dashboard-layout__mobile-brand { display:inline-flex; } .vx-dashboard-layout__breadcrumb { display:none; } .vx-dashboard-layout__profile > span:last-child { display:none; } .vx-dashboard-layout__profile { min-width:44px; justify-content:center; } .vx-dashboard-layout__skip { left:16px; } .vx-dashboard-layout__main { padding-bottom:12px; } }
 
-.vx-dashboard-layout {
-  display: flex;
-  min-height: 100vh;
-  width: 100%;
-  max-width: 100vw;
-  overflow-x: hidden;
-  background: var(--vx-page-bg);
-  background-attachment: fixed;
+.vx-dashboard-layout__profile:hover { background:var(--ws-soft); }
+.vx-dashboard-layout input:focus-visible,.vx-dashboard-layout textarea:focus-visible,.vx-dashboard-layout select:focus-visible { outline:2px solid #c96c36; outline-offset:3px; }
+/* Presentation only: preserve the existing automation builder and event handlers. */
+.vx-dashboard-layout .autos { padding:32px clamp(20px,3.5vw,44px); max-width:1200px; }
+.vx-dashboard-layout .autos-head { margin-bottom:26px; align-items:center; }
+.vx-dashboard-layout .autos-head h1 { font-size:30px; font-weight:650; line-height:1.25; letter-spacing:-.04em; }
+.vx-dashboard-layout .autos-head p { font-size:14px; line-height:1.8; margin-top:8px; }
+.vx-dashboard-layout .autos-btn { min-height:44px; justify-content:center; border-radius:10px; }
+.vx-dashboard-layout .autos-btn-primary { background:#ffb180; color:#19243a; border:1px solid #eeb087; }
+.vx-dashboard-layout .autos-btn-primary:hover:not(:disabled) { background:#ffc49f; filter:none; }
+.vx-dashboard-layout .autos-conn { padding:18px 20px; border-radius:16px; border-color:var(--ws-border); background:var(--ws-card); margin-bottom:24px; }
+.vx-dashboard-layout .autos-conn-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.vx-dashboard-layout .autos-conn-status { flex-wrap:wrap; line-height:1.6; }
+.vx-dashboard-layout .autos-card { border-radius:16px; border-color:var(--ws-border); background:var(--ws-card); padding:20px; }
+.vx-dashboard-layout .autos-empty { padding:40px 24px; border-radius:18px; }
+.vx-dashboard-layout .autos-gate { margin:36px auto; padding:36px; border:1px solid var(--ws-border); border-radius:22px; background:var(--ws-card); box-shadow:0 8px 30px #13213b04; }
+.vx-dashboard-layout .autos-gate h2 { font-size:26px; line-height:1.3; letter-spacing:-.035em; }
+.vx-dashboard-layout .autos-gate p { font-size:14px; line-height:1.9; margin-top:14px; }
+.vx-dashboard-layout .autos-gate ul { line-height:2; padding-left:20px; margin:12px 0 22px; }
+@media(max-width:768px) {
+  .vx-dashboard-layout__topbar { min-height:70px; box-shadow:0 2px 12px #13213b03; }
+  .vx-dashboard-layout .autos { padding:26px 20px; }
+  .vx-dashboard-layout .autos-head h1 { font-size:26px; }
+  .vx-dashboard-layout .autos-gate { margin:8px auto; padding:28px 22px; }
+  .vx-dashboard-layout .autos-gate h2 { font-size:24px; }
+  .vx-dashboard-layout .autos-gate ul { font-size:13px; }
 }
-
-.vx-dashboard-layout__main {
-  flex: 1;
-  min-width: 0; /* Critical: prevents flex child from overflowing */
-  margin-left: var(--vx-sidebar-width, 260px);
-  min-height: 100vh;
-  overflow-x: hidden;
-  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+@media(max-width:480px) {
+  .vx-dashboard-layout .autos-head { align-items:stretch; }
+  .vx-dashboard-layout .autos-head > button { width:100%; }
+  .vx-dashboard-layout .autos-card { padding:18px; }
+  .vx-dashboard-layout .autos-conn { flex-wrap:wrap; padding:16px; }
+  .vx-dashboard-layout .autos-conn-disc { margin-left:auto; }
 }
-
-.vx-dashboard-layout--collapsed .vx-dashboard-layout__main {
-  margin-left: 72px;
-}
-
-/* Mid-drag: follow the pointer instantly (the width transition would lag). */
-.vx-dashboard-layout--resizing .vx-sidebar,
-.vx-dashboard-layout--resizing .vx-dashboard-layout__main {
-  transition: none;
-}
-
-/* ── Mobile Topbar ────────────────────────── */
-
-.vx-dashboard-layout__mobile-topbar {
-  display: none;
-}
-
-.vx-dashboard-layout__burger {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  color: var(--vx-gray-700);
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.vx-dashboard-layout__burger:hover {
-  background: var(--vx-gray-100);
-  color: var(--vx-gray-900);
-}
-
-.vx-dashboard-layout__burger svg {
-  width: 22px;
-  height: 22px;
-}
-
-.vx-dashboard-layout__mobile-logo {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-/* ── Mobile Drawer ────────────────────────── */
-
-.vx-dashboard-layout__drawer-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.4);
-  z-index: 100;
-  animation: fadeIn 0.2s ease-out;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.vx-dashboard-layout__drawer {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 280px;
-  max-width: calc(100vw - 60px);
-  background: var(--vx-surface);
-  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
-  z-index: 101;
-  animation: slideIn 0.25s ease-out;
-  display: flex;
-  flex-direction: column;
-}
-
-@keyframes slideIn {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
-}
-
-.vx-dashboard-layout__drawer-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--vx-gray-100);
-}
-
-.vx-dashboard-layout__drawer-close {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  color: var(--vx-gray-500);
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.vx-dashboard-layout__drawer-close:hover {
-  background: var(--vx-gray-100);
-  color: var(--vx-gray-900);
-}
-
-.vx-dashboard-layout__drawer-close svg {
-  width: 20px;
-  height: 20px;
-}
-
-.vx-dashboard-layout__drawer-nav {
-  list-style: none;
-  padding: 1rem 0.75rem;
-  margin: 0;
-  flex: 1;
-  overflow-y: auto;
-}
-
-.vx-dashboard-layout__drawer-nav li {
-  margin-bottom: 0.25rem;
-}
-
-.vx-dashboard-layout__drawer-link {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.875rem 1rem;
-  border-radius: 10px;
-  text-decoration: none;
-  color: var(--vx-gray-700);
-  font-size: 0.95rem;
-  font-weight: 500;
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.vx-dashboard-layout__drawer-link:hover {
-  background: var(--vx-gray-50);
-  color: var(--vx-gray-900);
-}
-
-.vx-dashboard-layout__drawer-link--active {
-  background: var(--vx-primary-muted);
-  color: var(--vx-primary);
-}
-
-.vx-dashboard-layout__drawer-icon {
-  width: 22px;
-  height: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-/* ── Drawer nav groups (e.g. Creator Tools) ── */
-
-.vx-dashboard-layout__drawer-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-/* Group header is a <button> — strip button chrome so it matches a drawer link */
-.vx-dashboard-layout__drawer-group-btn {
-  width: 100%;
-  background: none;
-  border: none;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.vx-dashboard-layout__drawer-chevron {
-  margin-left: auto;
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.2s ease;
-}
-
-.vx-dashboard-layout__drawer-chevron--open {
-  transform: rotate(180deg);
-}
-
-/* Children indented under the group with a guide rail */
-.vx-dashboard-layout__drawer-children {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-left: 1.75rem;
-  padding-left: 0.75rem;
-  border-left: 1px solid var(--vx-gray-100);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .vx-dashboard-layout__drawer-chevron {
-    transition: none;
-  }
-}
-
-.vx-dashboard-layout__drawer-icon svg {
-  width: 100%;
-  height: 100%;
-}
-
-/* ── Responsive ───────────────────────────── */
-
-@media (max-width: 768px) {
-  .vx-dashboard-layout__main {
-    margin-left: 0;
-    margin-bottom: 64px; /* Space for bottom nav */
-    width: 100%;
-    max-width: 100vw;
-  }
-
-  .vx-dashboard-layout--collapsed .vx-dashboard-layout__main {
-    margin-left: 0;
-  }
-
-  .vx-dashboard-layout__mobile-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: var(--vx-space-2) var(--vx-space-3);
-    background: var(--vx-surface);
-    border-bottom: 1px solid var(--vx-gray-100);
-    position: sticky;
-    top: 0;
-    z-index: 50;
-  }
-}
+@media(prefers-reduced-motion:reduce) { .vx-dashboard-layout__profile { transition:none; } }

@@ -46,7 +46,7 @@
 
 /* ── Dark + Scrolled — stay translucent/glassy (transparent look, matches artifact) ── */
 .vx-navbar--dark.vx-navbar--scrolled {
-  background: linear-gradient(180deg, rgba(9,16,33,0.72) 0%, rgba(15,27,61,0.62) 100%);
+  background: linear-gradient(180deg, rgba(9,16,33,0.96) 0%, rgba(15,27,61,0.94) 100%);
   backdrop-filter: blur(16px) saturate(1.5);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: 0 4px 20px rgba(0,0,0,0.18);
@@ -243,3 +243,54 @@
     display: none;
   }
 }
+
+/* Public influencer navigation. Anchors remain crawlable without JavaScript. */
+.vx-navbar__login-link { display:inline-flex; align-items:center; min-height:44px; font-size: 14px; font-weight: 600; color: var(--vx-text); padding: 9px 12px; }
+.vx-navbar--dark .vx-navbar__login-link { color: #e5eafa; }
+.vx-navbar__signup-link { padding: 9px 16px; background: #ff8950; color: #101b32; font-size: 14px; font-weight: 700; border-radius: 8px; display:inline-flex; align-items:center; min-height:44px; transition: background .2s; white-space: nowrap; }
+.vx-navbar__signup-link:hover { color: #101b32; background: #ffa16f; }
+.vx-navbar--dark .vx-navbar__link { min-height:44px; display:inline-flex; align-items:center; font-size: 14px; padding-inline: 12px; }
+.vx-navbar__menu-toggle { min-width:44px; min-height:44px; display: none; color: #fff; border: 1px solid #ffffff30; border-radius: 8px; background: transparent; padding: 7px; }
+.vx-navbar__menu-toggle svg { width: 19px; height: 19px; }
+.vx-navbar__mobile-menu { display: none; }
+@media (max-width: 1000px) {
+  .vx-navbar--dark .vx-navbar__links { display: none; }
+  .vx-navbar__menu-toggle { display: grid; place-items: center; }
+  .vx-navbar__mobile-menu { display: grid; gap: 5px; padding: 12px 20px 20px; background: #0d1834; border-top: 1px solid #ffffff16; }
+  .vx-navbar__mobile-menu a { color: #e4eafa; font-size: 13px; padding: 10px; border-radius: 7px; }
+  .vx-navbar__mobile-menu a:hover { color: #ffb17f; background: #ffffff08; }
+}
+@media (max-width: 480px) {
+  .vx-navbar__guest-actions { gap: 5px; }
+  .vx-navbar__login-link { font-size: 12px; padding-inline: 6px; }
+  .vx-navbar__signup-link { font-size: 12px; padding: 8px 10px; }
+  .vx-navbar__brand .vx-logo__wordmark { font-size: 16px !important; }
+  .vx-navbar__brand .vx-logo img { height: 29px !important; }
+  .vx-navbar__brand .vx-logo { gap: 6px !important; }
+}
+
+@media (max-width:480px) { .vx-navbar__inner { gap:10px; padding-inline:14px; } }
+@media (max-width:370px) { .vx-navbar--dark .vx-navbar__guest-actions > .vx-navbar__login-link { display:none; } }
+
+.vx-navbar :is(a,button):focus-visible { outline:2px solid #d88950; outline-offset:4px; }
+
+/* Keep the public product and toolkit navigation available on every public page. */
+.vx-navbar__link { display:inline-flex; align-items:center; gap:8px; min-height:44px; white-space:nowrap; }
+.vx-navbar__tool-dot { width:5px; height:5px; border-radius:50%; background:#c26d43; }
+.vx-navbar--dark .vx-navbar__tool-dot { background:#ffb183; }
+.vx-navbar__actions { gap:10px; }
+.vx-navbar:not(.vx-navbar--dark) .vx-navbar__menu-toggle { color:var(--vx-text); border-color:var(--vx-border); }
+.vx-navbar__mobile-menu a { display:flex; justify-content:space-between; gap:16px; min-height:44px; }
+.vx-navbar__mobile-menu a>span { color:#ffb183; }
+@media(max-width:1000px) { .vx-navbar__links { display:none; } }
+@media(max-width:370px) { .vx-navbar__guest-actions>.vx-navbar__login-link { display:none; } }
+
+/* Resource/tool marketing pages use a deliberate light surface in both app themes. */
+.vx-public-resource-layout { --vx-text:#13213a; --vx-gray-600:#647083; --vx-gray-900:#13213a; background:#fffcf8; color-scheme:light; }
+:root[data-theme] .vx-public-resource-layout .vx-navbar:not(.vx-navbar--dark) { background:#fffaf5ed; border-bottom-color:#e8e5e1; }
+:root[data-theme] .vx-public-resource-layout .vx-navbar:not(.vx-navbar--dark) .vx-navbar__brand { color:#13213a; }
+.vx-public-resource-layout .vx-navbar:not(.vx-navbar--dark) .vx-navbar__link { color:#647083; }
+.vx-public-resource-layout .vx-navbar:not(.vx-navbar--dark) .vx-navbar__link--active { color:#ab5c31; background:#f5e9dd; }
+.vx-public-resource-layout .vx-navbar:not(.vx-navbar--dark) .vx-navbar__login-link,.vx-public-resource-layout .vx-navbar__username { color:#13213a; }
+.vx-public-resource-layout .vx-navbar:not(.vx-navbar--dark) .vx-navbar__menu-toggle { color:#26334a; border-color:#dcdfe4; }
+@media(max-width:1100px) { .vx-navbar__links { display:none; } .vx-navbar__menu-toggle { display:grid; place-items:center; } .vx-navbar__mobile-menu { display:grid; gap:5px; padding:12px 20px 20px; background:#0d1834; border-top:1px solid #ffffff16; } .vx-navbar__mobile-menu a { color:#e4eafa; font-size:13px; padding:10px; border-radius:7px; } }

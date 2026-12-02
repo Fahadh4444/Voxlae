@@ -423,3 +423,13 @@
   font-size: var(--vx-font-sm);
   color: var(--vx-gray-500);
 }
+
+/* Keep the provider visible while the external SDK loads, with a recoverable error. */
+.auth-modal__google { position:relative; width:100%; min-height:44px; }
+.auth-modal__google--loading .auth-modal__google-btn { visibility:hidden; }
+.auth-modal__google-btn[hidden] { display:none; }
+.auth-modal__google-loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:10px; border:1px solid #d7dde5; border-radius:5px; color:#637088; background:#fff; font-size:13px; }
+.auth-modal__google-error { text-align:center; padding:12px; border:1px solid #d7dde5; border-radius:8px; background:#f8fafc; }
+.auth-modal .auth-modal__google-error p { margin:0; color:#526078; font-size:13px; line-height:1.6; }
+.auth-modal__google-error button { min-height:44px; margin-top:6px; padding:8px 12px; border:1px solid #c4cdd9; border-radius:6px; color:#24344e; background:#fff; font:inherit; font-size:13px; font-weight:600; cursor:pointer; }
+.auth-modal__google-error button:focus-visible { outline:2px solid #a8512d; outline-offset:3px; }

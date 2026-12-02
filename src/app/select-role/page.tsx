@@ -1,10 +1,6 @@
-"use client";
+import { redirect } from 'next/navigation';
 
-import SelectRolePage from "@/views/SelectRolePage";
-import { RoleSelectionRoute } from "@/components/guards";
-
+/** Compatibility for old bookmarks: account type is now assigned automatically. */
 export default function Page() {
-  return (
-    <RoleSelectionRoute><SelectRolePage /></RoleSelectionRoute>
-  );
+  redirect('/influencer/dashboard');
 }

@@ -59,6 +59,7 @@ export async function switchActiveRole(
   role: Role,
   currentRefreshToken: string,
 ): Promise<SwitchRoleResult> {
+  if (role !== "INFLUENCER") throw new InvalidRoleError("Additional account roles are no longer available.");
   const users = await db.execute<{ email: string; active_role: string | null }>(sql`
     SELECT email, active_role FROM users WHERE user_id = ${userId}
   `);
@@ -94,7 +95,7 @@ export async function switchActiveRole(
   const accessToken = await signAccessToken({
     userId,
     email: user.email,
-    roles: heldRoles,
+    roles: ["INFLUENCER"],
     activeRole: role,
   });
 
@@ -123,126 +124,54 @@ export class InvalidRoleError extends Error {
   }
 }
 
-/** Every role the user holds, with its setup and verification state. */
-export async function getUserRoles(userId: number): Promise<UserRoleDto[]> {
-  const rows = await db.execute<{
-    [key: string]: unknown;
-    role: string;
-    status: string;
-    verification_status: string;
-  }>(sql`
-    SELECT role, status, verification_status
-    FROM user_roles WHERE user_id = ${userId}
-    ORDER BY created_at
-  `);
-  return rows.map((r) => ({
-    role: r.role as Role,
-    status: r.status,
-    verificationStatus: r.verification_status,
-  }));
-}
-
-/** The user's active role, or null if they hold none. */
-export async function getActiveRole(userId: number): Promise<Role | null> {
-  const rows = await db.execute<{ [key: string]: unknown; active_role: string | null }>(sql`
-    SELECT active_role FROM users WHERE user_id = ${userId}
-  `);
-  return (rows[0]?.active_role as Role | null) ?? null;
-}
-
-/** The active role together with its status — what the UI's feature gates read. */
-export async function getActiveRoleStatus(userId: number): Promise<UserRoleDto | null> {
-  const rows = await db.execute<{
-    [key: string]: unknown;
-    role: string;
-    status: string;
-    verification_status: string;
-  }>(sql`
-    SELECT ur.role, ur.status, ur.verification_status
-    FROM user_roles ur
-    JOIN users u ON u.active_role = ur.role AND u.user_id = ur.user_id
-    WHERE ur.user_id = ${userId}
-  `);
-  const row = rows[0];
-  if (!row) return null;
-  return {
-    role: row.role as Role,
-    status: row.status,
-    verificationStatus: row.verification_status,
-  };
-}
-
-/**
- * Assign a role. Ports `RoleService.addRole`.
- *
- * Idempotent: an already-held role is returned unchanged rather than erroring, because the
- * role-selection screen can be submitted twice and the second submit should be a no-op, not a
- * failure.
- *
- * **ADMIN is refused.** It is the one role that is not self-service, and the check is here rather
- * than only in the route so it cannot be bypassed by a second caller reaching the domain directly.
- */
-export async function addRole(userId: number, role: Role): Promise<UserRoleDto> {
-  if (role === "ADMIN") {
-    throw new InvalidRoleError("ADMIN role cannot be self-assigned");
-  }
-
-  const existing = await db.execute<{
-    [key: string]: unknown;
-    role: string;
-    status: string;
-    verification_status: string;
-  }>(sql`
-    SELECT role, status, verification_status
-    FROM user_roles WHERE user_id = ${userId} AND role = ${role}
-  `);
-  if (existing[0]) {
+/** Assign the single workspace role, preserving completed setup and legacy profile data. */
+export async function ensureCreatorRole(userId: number): Promise<UserRoleDto> {
+  return db.transaction(async (tx) => {
+    const rows = await tx.execute<{
+      user_id: number; active_role: string | null; status: string | null; verification_status: string | null;
+    }>(sql`
+      SELECT u.user_id, u.active_role, ur.status, ur.verification_status
+      FROM users u
+      LEFT JOIN user_roles ur ON ur.user_id = u.user_id AND ur.role = 'INFLUENCER'
+      WHERE u.user_id = ${userId}
+      FOR UPDATE OF u
+    `);
+    const user = rows[0];
+    if (!user) throw new UserNotFoundError();
+    if (!user.status) {
+      await tx.execute(sql`
+        INSERT INTO user_roles (user_id, role, status, verification_status)
+        VALUES (${userId}, 'INFLUENCER', 'INCOMPLETE', 'VERIFIED')
+        ON CONFLICT (user_id, role) DO NOTHING
+      `);
+    }
+    if (user.active_role !== "INFLUENCER") {
+      await tx.execute(sql`UPDATE users SET active_role = 'INFLUENCER' WHERE user_id = ${userId}`);
+    }
     return {
-      role: existing[0].role as Role,
-      status: existing[0].status,
-      verificationStatus: existing[0].verification_status,
+      role: "INFLUENCER",
+      status: user.status ?? "INCOMPLETE",
+      verificationStatus: user.verification_status ?? "VERIFIED",
     };
-  }
+  });
+}
 
-  const userExists = await db.execute<{ [key: string]: unknown; user_id: number }>(sql`
-    SELECT user_id FROM users WHERE user_id = ${userId}
-  `);
-  if (!userExists[0]) throw new UserNotFoundError();
+export async function getUserRoles(userId: number): Promise<UserRoleDto[]> {
+  return [await ensureCreatorRole(userId)];
+}
 
-  /**
-   * Every new role starts INCOMPLETE: the role-setup wizard is what flips it to ACTIVE (influencer
-   * via the setup endpoint, freelancer/brand via their first profile save). Starting ACTIVE would
-   * let a user past the gate with an empty profile.
-   *
-   * `VERIFIED` for the three self-service roles matches `determineInitialVerificationStatus` —
-   * verification is not currently a manual review step for them.
-   */
-  const inserted = await db.execute<{
-    [key: string]: unknown;
-    role: string;
-    status: string;
-    verification_status: string;
-  }>(sql`
-    INSERT INTO user_roles (user_id, role, status, verification_status)
-    VALUES (${userId}, ${role}, 'INCOMPLETE', 'VERIFIED')
-    -- Concurrent double-submit: the unique (user_id, role) turns the second insert into a no-op
-    -- rather than a 500, and RETURNING still needs a row, hence the UPDATE form.
-    ON CONFLICT (user_id, role) DO UPDATE SET role = user_roles.role
-    RETURNING role, status, verification_status
-  `);
+export async function getActiveRole(userId: number): Promise<Role> {
+  return (await ensureCreatorRole(userId)).role;
+}
 
-  // First role becomes the active one, so the user is never left holding roles with none active —
-  // which would make every role-guarded endpoint refuse them.
-  await db.execute(sql`
-    UPDATE users SET active_role = ${role}
-    WHERE user_id = ${userId} AND active_role IS NULL
-  `);
+export async function getActiveRoleStatus(userId: number): Promise<UserRoleDto> {
+  return ensureCreatorRole(userId);
+}
 
-  return {
-    role: inserted[0].role as Role,
-    status: inserted[0].status,
-    verificationStatus: inserted[0].verification_status,
-  };
+/** Kept for older clients; accounts can only acquire the creator workspace. */
+export async function addRole(userId: number, role: Role): Promise<UserRoleDto> {
+  if (role !== "INFLUENCER") throw new InvalidRoleError("Additional account roles are no longer available.");
+  return ensureCreatorRole(userId);
 }
 
 /** Update the editable profile fields. Currently just the display name. */

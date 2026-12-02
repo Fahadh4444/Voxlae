@@ -1,3 +1,4 @@
+import { recordActivation } from '@/domains/activation/service';
 import { NextResponse } from "next/server";
 import {
   exchangeCodeForConnection,
@@ -49,6 +50,7 @@ export async function GET(request: Request) {
 
   try {
     const result = await exchangeCodeForConnection(code, state);
+    await recordActivation(verifyOAuthState(state).u,'instagram_connected');
     console.info(
       `[ig-oauth] connected @${result.username ?? result.igUserId}` +
         `${result.webhookSubscribed ? "" : " (webhook subscribe failed)"}`,

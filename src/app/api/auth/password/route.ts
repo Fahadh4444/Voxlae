@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { clearRefreshCookie } from "@/lib/refresh-cookie";
 import { ok } from "@/lib/api-response";
 import { parseBody, passwordField } from "@/lib/validate";
 import { requireAuth } from "@/lib/auth";
@@ -30,7 +31,7 @@ export async function PATCH(request: Request) {
 
   try {
     await setPassword(userId, data.currentPassword, data.newPassword);
-    return ok(null, "Password updated successfully");
+    return clearRefreshCookie(ok(null, "Password updated. Please sign in again."));
   } catch (err) {
     return authErrorResponse(err);
   }
