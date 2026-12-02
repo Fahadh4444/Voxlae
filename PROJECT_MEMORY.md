@@ -4,6 +4,14 @@ Updated: **2 December 2026**. Read this before planning or changing the product.
 
 This is the durable handoff for the creator-business pivot. It records founder decisions and the implementation reached in this conversation. Current user instructions take precedence. Verify code and environment state before claiming something is running, tested, migrated, committed, or deployed. Update this file after material product decisions or completed work; link to detailed documents instead of duplicating them.
 
+## Current production status — 2 December 2026
+
+The creator pivot and reliability work are **deployed** at `https://voxlae.com` through [PR #1](https://github.com/Fahadh4444/Voxlae/pull/1), merge `6507cef`. Vercel automatically deployed GitHub `prod`; DNS is currently Hostinger. Cloudflare is not in the observed serving path. Production Supabase was migrated from V48 to V52 with account preservation and RLS checks.
+
+Live HTTP checks and Ego Lite public/mobile checks passed. Supabase's dashboard reports Healthy; Health and Security Advisors both show zero errors and zero warnings. Security info notices about RLS without policies match the intentional server-only database design. **Operational follow-ups:** GitHub-hosted CI jobs cannot start because of an account billing lock; the Supabase Free plan does not include project backups. No billing/plan settings were changed. Local checks and the full integration suite passed from an isolated checkout; actual Google/email/Meta delivery and physical-device behavior remain unverified.
+
+Release evidence and limitations: [2 December release record](docs/releases/2026-12-02.md). Historical local-only statements below describe the implementation before this authorized release.
+
 ## Product direction
 
 **Voxlae helps influencers and content creators turn their influence into their own business.** It is a creator business workspace, broader than a link-in-bio tool. The near-term product combines the existing Instagram DM automation tool with a customizable public Store. Native commerce and social scheduling are future work.
@@ -40,7 +48,7 @@ This is the durable handoff for the creator-business pivot. It records founder d
 - Normal signup/signin links need no `?role=CREATOR` parameter. `/select-role` redirects to the creator workspace.
 - Simple creator setup collects a prefilled name and content category, including an Other/custom option. A phone number and social connection are not required by this setup form.
 - Social accounts connect inside the workspace when needed.
-- **2 December security fixes (local):** signup credentials are bound to a per-tab verification challenge (V51), so an earlier unverified registration cannot supply the password for the verified owner. Verified Google/invite adoption handles untrusted preregistrations. Password changes/resets revoke refresh sessions under the same user lock used by login/rotation; password changes sign the current user out. Existing access JWTs retain their normal lifetime. Old pending verification screens must restart signup. See [reliability details](docs/reliability-and-activation.md).
+- **2 December security fixes (released):** signup credentials are bound to a per-tab verification challenge (V51), so an earlier unverified registration cannot supply the password for the verified owner. Verified Google/invite adoption handles untrusted preregistrations. Password changes/resets revoke refresh sessions under the same user lock used by login/rotation; password changes sign the current user out. Existing access JWTs retain their normal lifetime. Old pending verification screens must restart signup. See [reliability details](docs/reliability-and-activation.md).
 - V49 implements the single creator workspace and compatibility for existing role/session data. See [creator workspace details](docs/creator-workspace.md).
 
 ### Overview, navigation, and Account
@@ -65,7 +73,7 @@ This is the durable handoff for the creator-business pivot. It records founder d
 - Private draft saving is separate from publication. Publishing copies a saved draft to a public snapshot; saving alone does not change the public page. Unpublishing retains content and analytics. Version checks reject stale writes. Incomplete unsaved text/URLs recover within the same browser tab. Stale recovery retains local content and offers explicit keep-local/load-latest/export choices. Inline validation opens/focuses the failing field; removal has one-item undo. Server saves/publication remain strict; this is not cloud autosave or cross-device version history.
 - Analytics: browser-session visits, distinct item clicks per session, visit-to-click rate, UTC daily activity, top content, source hostnames, and device categories over 7/30/90 days. **These are not verified sales/revenue or unique-person counts.** Editor previews do not track visits. Browser privacy controls/filters can reduce counts.
 - Public reads expose published content only. Owner operations derive ownership from authentication. Item destinations allow HTTP(S), and redirects look up a saved published item rather than accepting an arbitrary visitor-supplied destination.
-- V50 adds `creator_stores`, `store_visits`, and `store_clicks`, with RLS and cascading account deletion. V50 was applied locally during implementation; do not assume it exists in production.
+- V50 adds `creator_stores`, `store_visits`, and `store_clicks`, with RLS and cascading account deletion. V50 was applied locally during implementation and to production in the 2 December release.
 - Full API, data design, and publication rules: [Store scope and architecture](docs/creator-store-and-roadmap.md).
 
 ### Mobile and accessibility work
@@ -79,14 +87,14 @@ This is the durable handoff for the creator-business pivot. It records founder d
 
 ## Reliability and activation follow-up — 2 December 2026
 
-Implemented **locally** following the improvement review:
+Implemented locally following the improvement review and released under the founder’s 2 December authorization:
 
-- Challenge-bound signup and password/session race fixes described above; V51 applied only to verified local PostgreSQL.
+- Challenge-bound signup and password/session race fixes described above; V51 validated locally and applied to the verified production Supabase target.
 - Store recovery/conflict handling, inline validation/focus, undo and compressed image selection/cropping; server request/document/image bounds and saved-document publication validation.
 - Actual Overview setup checklist and corrected onboarding next-step copy. Phone-sized caption preview cards now reserve space for the keyword badge so wrapped text remains readable. Signed-out protected/role/admin guards redirect to sign-in, preventing a password-change sign-out race from landing on Home. Auth-page and authenticated non-admin restrictions remain.
-- First-party activation milestones and server-authorized admin funnels (V52 applied locally). Only first timestamp, account ID and an allowed event name are stored; deletion cascades. Server milestones follow successful operations; browser submission is limited to a published Store link-copy intent. Measurement failures do not fail the product action. DM route instrumentation observes successful configuration; delivery, builder, OAuth exchange and webhook engines were not rewritten.
+- First-party activation milestones and server-authorized admin funnels (V52 applied locally and in production). Only first timestamp, account ID and an allowed event name are stored; deletion cascades. Server milestones follow successful operations; browser submission is limited to a published Store link-copy intent. Measurement failures do not fail the product action. DM route instrumentation observes successful configuration; delivery, builder, OAuth exchange and webhook engines were not rewritten.
 - Reports use new account cohorts from the rollout timestamp and require ordered steps independently for Store and DM. New email accounts are created **after verification**; signup-form abandonment, signup-source attribution and historical backfills are not implemented. Counts are not revenue, deliveries or audience conversions.
-- `pnpm check`, `pnpm test`, `pnpm test:integration`, documented local setup, and `.github/workflows/checks.yml` for disposable-database migration/build/API verification. No new dependencies. Hosted Actions has not been run in this session.
+- `pnpm check`, `pnpm test`, `pnpm test:integration`, documented local setup, and `.github/workflows/checks.yml` for disposable-database migration/build/API verification. No new dependencies. Hosted Actions jobs could not start because of the GitHub account billing lock; equivalent local checks passed from an isolated checkout.
 
 Design, limits, metric definitions, rollout and rollback notes: [reliability and activation details](docs/reliability-and-activation.md). Pricing, payment provider, entitlements and native commerce remain pending discussion; this request did not approve choosing them.
 
@@ -107,7 +115,7 @@ Implemented locally from the first audit:
 - Global Providers Suspense was narrowed to query-reading client pages so public Store 404/308 responses settle before a loading shell streams. No DM engine changes.
 - `scripts/audit-seo.mjs` records read-only live/local HTML/header snapshots for weekly comparison. `scripts/test-store-seo.mjs` covers publication/search eligibility and share cards using temporary local fixtures.
 
-Research corrections: Linktree already supports Instagram auto-replies, so DM + Store alone is not unique. The report's HTTP 500 did not reproduce; apex/www HTTP reached the HTTPS apex. Live production still served the old multi-role title/empty initial body on review. These local fixes have **not been deployed**. No search-engine submission, directory listing, social posting or outreach occurred. GSC/Bing ownership, real indexing, acquisition metrics and physical-device checks remain unverified.
+Research corrections: Linktree already supports Instagram auto-replies, so DM + Store alone is not unique. The report's HTTP 500 did not reproduce; apex/www HTTP reached the HTTPS apex. Live production still served the old multi-role title/empty initial body on review. Those fixes were local-only at the November review and were deployed in the authorized 2 December release. No search-engine submission, directory listing, social posting or outreach occurred. GSC/Bing ownership, real indexing, acquisition metrics and physical-device checks remain unverified.
 
 Retained ideas include a real template gallery, opt-in creator showcase/case studies, signup-source attribution, UTM/bio tools, selected launch directories and partnerships. They need validation or launch dependencies; the research's entire 30/60/90 plan is not approved implementation scope. The founder clarified **add research tools only if needed**: keep the current caption/calculator pair; the bio generator, remote link audit, affiliate disclosure templates and UTM builder remain proposals. IndexNow, referrals and premium entitlements are not implemented.
 
@@ -122,7 +130,7 @@ After discussion and integration:
 
 ### Later platform connections and scheduling
 
-Start after the founder-approved deployment. Instagram, Facebook, LinkedIn, and X need platform-specific OAuth/permissions, media validation, durable jobs, time zones, retries, and publish/error status. Do not label a draft calendar as live publishing. Historical decisions about the existing DM engine's queue/cron architecture do not automatically govern a new scheduling system; do not rewrite DM to build it.
+The first founder-approved deployment completed on 2 December. Platform connections/scheduling remain a separate future scope. Instagram, Facebook, LinkedIn, and X need platform-specific OAuth/permissions, media validation, durable jobs, time zones, retries, and publish/error status. Do not label a draft calendar as live publishing. Historical decisions about the existing DM engine's queue/cron architecture do not automatically govern a new scheduling system; do not rewrite DM to build it.
 
 ### Retained backlog, not committed launch scope
 
@@ -168,7 +176,7 @@ Stack: Next.js 16.3.5, React 19, TypeScript, PostgreSQL, Drizzle, Flyway, pnpm. 
 
 2 December verification: final `pnpm check` and production build passed. Full lint has zero errors and 163 remaining migration-debt warnings. Editor/route-guard regressions, auth security and creator-auth integration, Store persistence/SEO and activation checks passed against local targets. Security review caught and closed an extra in-flight old-password login race; deterministic regressions cover that and refresh-rotation/password changes. V51/V52 were applied locally; all 52 migrations also succeeded from empty in a disposable local database that was removed afterward.
 
-Browser checks used a temporary local account and separate production server: incomplete draft navigation recovery, invalid Save from Appearance returning focus to the Editor field, remove/undo, 409 export/keep-local and stale load-latest recovery, mobile crop/zoom/position/compression, publication/public image decoding, link-copy progress, admin funnel rendering and 390px overflow checks. The mobile caption illustration was checked at 320px after correcting its text/badge overlap. Password-change UI now lands on `/signin` with the token cleared; unauthenticated Store navigation also lands there. Seeded local verification (no outbound mail) completed the challenge-aware OTP screen and onboarding, recording verification/setup milestones. Real email/Google/Meta, physical-device keyboards and hosted CI execution remain unverified. Temporary fixtures and server are cleaned up after QA. No production changes or deployment.
+Browser checks used a temporary local account and separate production server: incomplete draft navigation recovery, invalid Save from Appearance returning focus to the Editor field, remove/undo, 409 export/keep-local and stale load-latest recovery, mobile crop/zoom/position/compression, publication/public image decoding, link-copy progress, admin funnel rendering and 390px overflow checks. The mobile caption illustration was checked at 320px after correcting its text/badge overlap. Password-change UI now lands on `/signin` with the token cleared; unauthenticated Store navigation also lands there. Seeded local verification (no outbound mail) completed the challenge-aware OTP screen and onboarding, recording verification/setup milestones. Real email/Google/Meta, physical-device keyboards and hosted CI execution remain unverified. Temporary local fixtures and test servers were cleaned up. These initial checks preceded the authorized production release; see the current production status and release record above.
 
 Historical checks from the implementation: builds and TypeScript passed; targeted lint had no errors (some existing effect warnings remain); local Store integration checks passed for ownership, name races, URL validation, stale saves, publication isolation, tracking deduplication, reports, unpublishing, and RLS. Browser checks covered representative mobile/desktop layouts and Google SDK blocked-download/retry recovery. These are recorded results, not tests rerun on every future checkout.
 

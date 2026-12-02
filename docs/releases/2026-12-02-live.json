@@ -1,0 +1,454 @@
+{
+  "checkedAt": "2026-12-02T14:02:36.082Z",
+  "base": "https://voxlae.com",
+  "pages": [
+    {
+      "path": "/",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Instagram Auto DM &amp; Creator Store",
+      "description": "Turn your influence into your own business. Organize links and product picks in your creator Store, with Instagram comment-to-DM tools in the same workspace.",
+      "canonical": "https://voxlae.com",
+      "robots": "index, follow",
+      "headings": [
+        "Turn your influence into your own business."
+      ],
+      "jsonLd": [
+        {
+          "valid": true,
+          "types": [
+            "Organization",
+            "WebSite",
+            "WebPage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/tools",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/tools",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Caption &amp; Engagement Tools · Voxlae",
+      "description": "Explore Voxlae’s caption and engagement tools, included in the creator workspace. Find the words and understand the numbers behind your next post.",
+      "canonical": "https://voxlae.com/tools",
+      "robots": null,
+      "headings": [
+        "Two more tools. For your everyday."
+      ],
+      "jsonLd": []
+    },
+    {
+      "path": "/compare",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/compare",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Compare Voxlae · Voxlae",
+      "description": "Explore Voxlae’s creator Store and Instagram DM tools, follow a practical setup guide, and compare the tools for your creator business.",
+      "canonical": "https://voxlae.com/compare",
+      "robots": null,
+      "headings": [
+        "Your creator business. See why Voxlae fits."
+      ],
+      "jsonLd": []
+    },
+    {
+      "path": "/instagram-comment-to-dm",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/instagram-comment-to-dm",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Instagram Comment to DM Automation for Creators | Voxlae",
+      "description": "Send your link by DM when someone comments a keyword. Explore Voxlae’s Instagram automation and connect the conversation to your creator Store.",
+      "canonical": "https://voxlae.com/instagram-comment-to-dm",
+      "robots": "index, follow",
+      "headings": [
+        "Turn “send me the link” into a conversation."
+      ],
+      "jsonLd": [
+        {
+          "valid": true,
+          "types": [
+            "WebPage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/link-in-bio-store",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/link-in-bio-store",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Link in Bio Store for Creators: Links &amp; Picks | Voxlae",
+      "description": "Build a creator Store for links and external product recommendations. Customize 24 themes and three layouts, publish when ready, and track visits and clicks.",
+      "canonical": "https://voxlae.com/link-in-bio-store",
+      "robots": "index, follow",
+      "headings": [
+        "Give your recommendations a home that feels like you."
+      ],
+      "jsonLd": [
+        {
+          "valid": true,
+          "types": [
+            "WebPage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/manychat-alternative",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/manychat-alternative",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Manychat Alternative for Instagram Creators | Voxlae",
+      "description": "Compare Voxlae and Manychat for an Instagram comment-to-DM workflow. See the differences, current limits and when each tool may fit your needs.",
+      "canonical": "https://voxlae.com/manychat-alternative",
+      "robots": "index, follow",
+      "headings": [
+        "A Manychat alternative built around your creator business."
+      ],
+      "jsonLd": [
+        {
+          "valid": true,
+          "types": [
+            "WebPage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/linktree-alternative",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/linktree-alternative",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Linktree Alternative for Creator Stores | Voxlae",
+      "description": "Compare Voxlae and Linktree for a creator Store and Instagram replies. Both cover overlapping workflows; explore what is built and what remains planned.",
+      "canonical": "https://voxlae.com/linktree-alternative",
+      "robots": "index, follow",
+      "headings": [
+        "A Linktree alternative for your creator business."
+      ],
+      "jsonLd": [
+        {
+          "valid": true,
+          "types": [
+            "WebPage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/compare/voxlae-vs-linkdm",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/compare/voxlae-vs-linkdm",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae vs LinkDM: Instagram Creator Tools Compared",
+      "description": "Compare Voxlae and LinkDM for comment-to-DM automation, creator Stores and workflow fit. Read a dated comparison with links to the official sources.",
+      "canonical": "https://voxlae.com/compare/voxlae-vs-linkdm",
+      "robots": "index, follow",
+      "headings": [
+        "Voxlae vs LinkDM: your DMs and Store in one workspace."
+      ],
+      "jsonLd": [
+        {
+          "valid": true,
+          "types": [
+            "WebPage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/guides/instagram-comment-to-dm",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/guides/instagram-comment-to-dm",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "How to Plan an Instagram Comment-to-DM Workflow | Voxlae",
+      "description": "Plan your keyword, destination and reply, then configure and test a supported Instagram automation. A practical creator guide without unlimited-DM promises.",
+      "canonical": "https://voxlae.com/guides/instagram-comment-to-dm",
+      "robots": "index, follow",
+      "headings": [
+        "From a comment keyword to a useful link."
+      ],
+      "jsonLd": [
+        {
+          "valid": true,
+          "types": [
+            "WebPage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/tools/comment-keyword-generator",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/tools/comment-keyword-generator",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Instagram Comment Keyword Caption Generator | Voxlae",
+      "description": "Explore the comment-keyword caption tool in the Voxlae subscription. Choose your resource, keyword and style inside your creator workspace.",
+      "canonical": "https://voxlae.com/tools/comment-keyword-generator",
+      "robots": null,
+      "headings": [
+        "The right words. The next conversation."
+      ],
+      "jsonLd": []
+    },
+    {
+      "path": "/tools/engagement-rate-calculator",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/tools/engagement-rate-calculator",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Instagram Engagement Rate Calculator | Voxlae",
+      "description": "Explore the engagement calculator in the Voxlae subscription. Understand a post’s likes and comments with a follower-based rate and visible formula.",
+      "canonical": "https://voxlae.com/tools/engagement-rate-calculator",
+      "robots": null,
+      "headings": [
+        "Know the numbers behind your next move."
+      ],
+      "jsonLd": []
+    },
+    {
+      "path": "/privacy",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/privacy",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Privacy Policy — Voxlae",
+      "description": "How Voxlae collects, uses, shares, retains and protects your data, including data obtained through Instagram, YouTube and Google.",
+      "canonical": "https://voxlae.com/privacy",
+      "robots": null,
+      "headings": [
+        "Privacy Policy"
+      ],
+      "jsonLd": []
+    },
+    {
+      "path": "/terms",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/terms",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Terms of Service — Voxlae",
+      "description": "The terms that govern your use of Voxlae, including connected social accounts, Instagram automations, acceptable use, and governing law.",
+      "canonical": "https://voxlae.com/terms",
+      "robots": null,
+      "headings": [
+        "Terms of Service"
+      ],
+      "jsonLd": []
+    },
+    {
+      "path": "/signup",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/signup",
+      "redirects": [],
+      "robotsHeader": "noindex, follow",
+      "title": "Join Voxlae · Voxlae",
+      "description": "Join Voxlae early access for influencers and content creators in India and worldwide.",
+      "canonical": null,
+      "robots": "noindex, follow",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/signin",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/signin",
+      "redirects": [],
+      "robotsHeader": "noindex, follow",
+      "title": "Log in · Voxlae",
+      "description": "Turn your influence into your own business. Organize links and product picks in your creator Store, with Instagram comment-to-DM tools in the same workspace.",
+      "canonical": null,
+      "robots": "noindex, follow",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/account",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/account",
+      "redirects": [],
+      "robotsHeader": "noindex, follow",
+      "title": "Voxlae — Instagram Auto DM &amp; Creator Store",
+      "description": "Turn your influence into your own business. Organize links and product picks in your creator Store, with Instagram comment-to-DM tools in the same workspace.",
+      "canonical": null,
+      "robots": null,
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/email-verification",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/email-verification",
+      "redirects": [],
+      "robotsHeader": "noindex, follow",
+      "title": "Voxlae — Instagram Auto DM &amp; Creator Store",
+      "description": "Turn your influence into your own business. Organize links and product picks in your creator Store, with Instagram comment-to-DM tools in the same workspace.",
+      "canonical": null,
+      "robots": null,
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/s/weekly-audit-unclaimed-store",
+      "status": 404,
+      "finalUrl": "https://voxlae.com/s/weekly-audit-unclaimed-store",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": "Voxlae — Instagram Auto DM &amp; Creator Store",
+      "description": "Turn your influence into your own business. Organize links and product picks in your creator Store, with Instagram comment-to-DM tools in the same workspace.",
+      "canonical": null,
+      "robots": "noindex",
+      "headings": [],
+      "jsonLd": []
+    },
+    {
+      "path": "/robots.txt",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/robots.txt",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": null,
+      "description": null,
+      "canonical": null,
+      "robots": null,
+      "headings": [],
+      "jsonLd": [],
+      "rules": "User-Agent: *\nAllow: /\nAllow: /og/\nDisallow: /api/\nDisallow: /s/*/go/\n\nSitemap: https://voxlae.com/sitemap.xml\n"
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/sitemap.xml",
+      "redirects": [],
+      "robotsHeader": null,
+      "title": null,
+      "description": null,
+      "canonical": null,
+      "robots": null,
+      "headings": [],
+      "jsonLd": [],
+      "urls": [
+        "https://voxlae.com/",
+        "https://voxlae.com/instagram-comment-to-dm",
+        "https://voxlae.com/link-in-bio-store",
+        "https://voxlae.com/manychat-alternative",
+        "https://voxlae.com/linktree-alternative",
+        "https://voxlae.com/compare/voxlae-vs-linkdm",
+        "https://voxlae.com/guides/instagram-comment-to-dm",
+        "https://voxlae.com/tools",
+        "https://voxlae.com/compare",
+        "https://voxlae.com/privacy",
+        "https://voxlae.com/terms",
+        "https://voxlae.com/tools/comment-keyword-generator",
+        "https://voxlae.com/tools/engagement-rate-calculator"
+      ]
+    },
+    {
+      "path": "http://voxlae.com/",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/",
+      "redirects": [
+        {
+          "url": "http://voxlae.com/",
+          "status": 308,
+          "location": "https://voxlae.com/"
+        }
+      ],
+      "robotsHeader": null,
+      "title": "Voxlae — Instagram Auto DM &amp; Creator Store",
+      "description": "Turn your influence into your own business. Organize links and product picks in your creator Store, with Instagram comment-to-DM tools in the same workspace.",
+      "canonical": "https://voxlae.com",
+      "robots": "index, follow",
+      "headings": [
+        "Turn your influence into your own business."
+      ],
+      "jsonLd": [
+        {
+          "valid": true,
+          "types": [
+            "Organization",
+            "WebSite",
+            "WebPage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "http://www.voxlae.com/",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/",
+      "redirects": [
+        {
+          "url": "http://www.voxlae.com/",
+          "status": 308,
+          "location": "https://www.voxlae.com/"
+        },
+        {
+          "url": "https://www.voxlae.com/",
+          "status": 308,
+          "location": "https://voxlae.com/"
+        }
+      ],
+      "robotsHeader": null,
+      "title": "Voxlae — Instagram Auto DM &amp; Creator Store",
+      "description": "Turn your influence into your own business. Organize links and product picks in your creator Store, with Instagram comment-to-DM tools in the same workspace.",
+      "canonical": "https://voxlae.com",
+      "robots": "index, follow",
+      "headings": [
+        "Turn your influence into your own business."
+      ],
+      "jsonLd": [
+        {
+          "valid": true,
+          "types": [
+            "Organization",
+            "WebSite",
+            "WebPage"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "https://www.voxlae.com/",
+      "status": 200,
+      "finalUrl": "https://voxlae.com/",
+      "redirects": [
+        {
+          "url": "https://www.voxlae.com/",
+          "status": 308,
+          "location": "https://voxlae.com/"
+        }
+      ],
+      "robotsHeader": null,
+      "title": "Voxlae — Instagram Auto DM &amp; Creator Store",
+      "description": "Turn your influence into your own business. Organize links and product picks in your creator Store, with Instagram comment-to-DM tools in the same workspace.",
+      "canonical": "https://voxlae.com",
+      "robots": "index, follow",
+      "headings": [
+        "Turn your influence into your own business."
+      ],
+      "jsonLd": [
+        {
+          "valid": true,
+          "types": [
+            "Organization",
+            "WebSite",
+            "WebPage"
+          ]
+        }
+      ]
+    }
+  ]
+}
