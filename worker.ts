@@ -19,8 +19,19 @@ export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-nex
 type QueueMessage = { body: ScheduledSend; ack(): void };
 type ExecutionContext = { waitUntil(promise: Promise<unknown>): void };
 
+const CANONICAL_HOST = "voxlae.com";
+
 export default {
-  fetch: nextWorker.fetch,
+  async fetch(request: Request, env: unknown, ctx: unknown) {
+    // Same canonicalisation Vercel did: www and plain HTTP permanently redirect to https://voxlae.com.
+    const url = new URL(request.url);
+    if (url.hostname === `www.${CANONICAL_HOST}` || (url.hostname === CANONICAL_HOST && url.protocol === "http:")) {
+      url.protocol = "https:";
+      url.hostname = CANONICAL_HOST;
+      return Response.redirect(url.toString(), 308);
+    }
+    return nextWorker.fetch(request, env, ctx);
+  },
 
   async queue(batch: { messages: readonly QueueMessage[] }, env: Record<string, unknown>, ctx: ExecutionContext) {
     const context = new Request("https://voxlae.internal/queue/dm-sends");
