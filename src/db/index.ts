@@ -56,11 +56,37 @@ function createDatabase() {
 
 let database: ReturnType<typeof createDatabase> | undefined;
 
+/**
+ * Cloudflare Workers (OpenNext) path.
+ *
+ * Workers cannot reuse a socket opened by one request in another request, so the process-wide client
+ * above would fail there. Instead each request (keyed by its ExecutionContext, which also covers its
+ * `after()`/`waitUntil` work and queue batches) gets its own client through the Hyperdrive binding.
+ * Hyperdrive keeps the pooled connections to Supabase warm, so a per-request client is cheap. Its
+ * query cache is disabled on the `voxlae-db` config: auth, Store publication and DM budget reads must
+ * see current transactional state.
+ */
+type WorkersContext = { env?: { HYPERDRIVE?: { connectionString: string } }; ctx?: object };
+const workersClients = new WeakMap<object, ReturnType<typeof createDatabase>>();
+
+function workersDatabase(): ReturnType<typeof createDatabase> | undefined {
+  const context = (globalThis as Record<symbol, unknown>)[Symbol.for("__cloudflare-context__")] as WorkersContext | undefined;
+  const connectionString = context?.env?.HYPERDRIVE?.connectionString;
+  if (!context?.ctx || !connectionString) return undefined;
+  let current = workersClients.get(context.ctx);
+  if (!current) {
+    const client = postgres(connectionString, { max: 5, fetch_types: false, connect_timeout: 10, idle_timeout: 20 });
+    current = drizzle(client, { schema: { ...schema, ...relations } });
+    workersClients.set(context.ctx, current);
+  }
+  return current;
+}
+
 // Next inspects route modules during a build. Static previews must not need a live database
 // merely to import those modules. The first actual database operation still requires configuration.
 export const db = new Proxy({} as ReturnType<typeof createDatabase>, {
   get(_target, property) {
-    const current = database ??= createDatabase();
+    const current = workersDatabase() ?? (database ??= createDatabase());
     const value = Reflect.get(current, property, current);
     return typeof value === "function" ? value.bind(current) : value;
   },

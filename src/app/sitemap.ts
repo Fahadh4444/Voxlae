@@ -3,7 +3,8 @@ import { listPublicStoreSlugs } from '@/domains/store/service';
 import { MARKETING_PAGES } from '@/content/marketing';
 import { SITE_URL } from '@/lib/env';
 
-export const revalidate = 300;
+// Rendered per request: published Stores appear immediately, and builds never need database access.
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let stores: Awaited<ReturnType<typeof listPublicStoreSlugs>> = [];

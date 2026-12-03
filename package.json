@@ -13,19 +13,24 @@
     "typecheck": "next typegen && tsc --noEmit --incremental false",
     "test": "node scripts/test-database-initialization.mjs && node scripts/test-store-editor.mjs && node scripts/test-route-guards.mjs",
     "test:integration": "node --env-file-if-exists=.env.local scripts/run-integration.mjs",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "cf:build": "opennextjs-cloudflare build && node scripts/cf-patch-bundle.mjs",
+    "cf:preview": "pnpm cf:build && opennextjs-cloudflare preview",
+    "deploy": "pnpm cf:build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.59",
     "@ai-sdk/google": "^4.0.76",
     "@ai-sdk/openai": "^4.0.72",
+    "@opennextjs/cloudflare": "1.20.19",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "ai": "^7.0.109",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.3",
     "framer-motion": "^12.43.0",
     "jose": "^6.2.12",
-    "next": "16.3.5",
+    "next": "16.5.0",
     "nodemailer": "^10.0.12",
     "postgres": "^3.4.9",
     "react": "19.2.8",
@@ -40,8 +45,9 @@
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
-    "eslint-config-next": "16.3.5",
-    "typescript": "^5"
+    "eslint-config-next": "16.5.0",
+    "typescript": "^5",
+    "wrangler": "^4.170.0"
   },
   "packageManager": "pnpm@9.15.4"
 }
