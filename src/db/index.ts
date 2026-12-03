@@ -75,7 +75,9 @@ function workersDatabase(): ReturnType<typeof createDatabase> | undefined {
   if (!context?.ctx || !connectionString) return undefined;
   let current = workersClients.get(context.ctx);
   if (!current) {
-    const client = postgres(connectionString, { max: 5, fetch_types: false, connect_timeout: 10, idle_timeout: 20 });
+    // Keep postgres.js's default type fetching: without it, array results (e.g. the automation
+    // dispatcher's array_agg reply lists) arrive as raw "{...}" strings instead of arrays.
+    const client = postgres(connectionString, { max: 5, connect_timeout: 10, idle_timeout: 20 });
     current = drizzle(client, { schema: { ...schema, ...relations } });
     workersClients.set(context.ctx, current);
   }
