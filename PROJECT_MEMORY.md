@@ -1,8 +1,12 @@
 # Voxlae project memory
 
-Updated: **2 December 2026**. Read this before planning or changing the product.
+Updated: **3 December 2026**. Read this before planning or changing the product.
 
 This is the durable handoff for the creator-business pivot. It records founder decisions and the implementation reached in this conversation. Current user instructions take precedence. Verify code and environment state before claiming something is running, tested, migrated, committed, or deployed. Update this file after material product decisions or completed work; link to detailed documents instead of duplicating them.
+
+## Hosting status — 3 December 2026 (Cloudflare)
+
+On the founder's 3 December request, **`voxlae.com` now runs on Cloudflare Workers** (Worker `voxlae`, OpenNext, Next 16.5.0). The `voxlae.com` zone is on Cloudflare after Hostinger's nameservers were switched to Cloudflare; registration stays at Hostinger. Supabase is unchanged and reached through Hyperdrive `voxlae-db` with caching off. Instagram DM sends go through Queue `voxlae-dm-sends`. Workers Builds deploys `prod`. Verified live checks, open items (merge PR #3, first Workers Build, real DM/OAuth tests, Vercel disconnect) and rollback: [Cloudflare release record](docs/releases/2026-12-03-cloudflare.md). Incident (3 December, 18:22–18:27 UTC): the Workers database client's `fetch_types: false` made postgres.js return `array_agg` arrays as strings. The Instagram dispatcher crashed (`public_texts?.some is not a function`), and one Muse comment was left `MATCHED` with no reply or DM. PR #4 removed the option and was deployed by Workers Builds (`bc6c66fb`). A real comment through the queue still needs confirming. On 4 December, at the founder's request, the Vercel project was **deleted**, so there's no Vercel rollback; the local `.env.production` was confirmed to hold the same secrets. Resolvers that still cache the old Hostinger nameservers (A TTL 4 h, NS TTL 24 h) briefly reached Vercel's 404; the founder accepted that because there are no users yet. This supersedes the Vercel/Hostinger-DNS statements below and the "no migration approved" note in the hosting comparison.
 
 ## Current production status — 2 December 2026
 
@@ -99,6 +103,18 @@ Implemented locally following the improvement review and released under the foun
 Design, limits, metric definitions, rollout and rollback notes: [reliability and activation details](docs/reliability-and-activation.md). Pricing, payment provider, entitlements and native commerce remain pending discussion; this request did not approve choosing them.
 
 ## Future plan and dependencies
+
+### Hosting comparison — 3 December 2026
+
+The founder requested a Vercel-versus-Cloudflare assessment before new commerce implementation, then clarified **a preference to consolidate on Cloudflare and avoid another Vercel subscription**, with no urgent cutover. Follow-up authenticated account evidence changed the initial stay-on-Vercel recommendation. The [updated hosting analysis](docs/hosting-comparison-2026-12-03.md) now recommends **Cloudflare as the intended application-hosting target, starting with a staged compatibility migration before new commerce work**, while keeping Vercel live until parity is proven and retaining Supabase PostgreSQL initially. This is a recommendation and recorded preference, **not approval to deploy, change DNS, buy services or migrate the database**.
+
+Read-only Ego Lite verified production `prod`/`3abfc8a` on a **Hobby** workspace. Voxlae-scoped last-30-days usage showed about 8.4K CDN requests, 1.4K function invocations and 4 minutes active CPU; this is infrastructure usage, not unique people or confirmed revenue. Public DNS remains Hostinger. Follow-up Cloudflare inspection verified **Workers Paid ($5/month + usage) already active**, plus an active R2 Paid subscription. Its 7 November–7 December period showed 66.57K/10M requests and 3.82M/30M CPU ms with $0 estimated Workers usage charges excluding plan fees. Adding Voxlae shares this existing subscription/allowance; there is no new per-app Workers base fee, but usage can add cost. The inspected domain inventory had three Free zones and no Voxlae domain; its two Workers applications did not include Voxlae. No Pro website plan was established by this inspection. Migration findings remain: current OpenNext peer requirements exclude Next 16.3.5; the DM's 90-second `after()` budget does not map to Workers' 30-second post-response window; Hyperdrive needs a deliberate change from the current `prepare:false`/session-pool/client lifecycle. D1 is not a drop-in replacement for this PostgreSQL app. No code, hosting plans, DNS, production configuration or deployment changed. Migration-first sequencing is the founder's consolidation preference, not a payment-provider requirement.
+
+### Payments, selling and Store completion research — 3 December 2026
+
+The founder requested research on payments, paid 1:1 sessions (interpretation of “11 sessions”), digital selling, automation and completing the present Store for mobile/laptop. [Dated research and proposed sequence](docs/commerce-and-store-research-2026-12-03.md) compares official provider documentation with current Store code. This is **research only**: no provider, fees, seller countries, subscription price or implementation is approved; no application code or deployment changed.
+
+Recommendation pending founder/provider validation: separate Voxlae SaaS billing from creator sales; evaluate approved direct-to-creator merchant settlement first for the subscription packaging direction. For an India seller pilot, investigate Cashfree Embedded Payments and Razorpay Technology Partners; split-settlement products are conditional alternatives. Razorpay Route publishes turnover/INR restrictions and stale fiscal-year references; Stripe India onboarding is invite-only. International buyer acceptance does not establish global creator payouts. Business entity and launch seller countries remain unconfirmed. The report also covers private file delivery, booking options, durable automation, normalized commerce records and mobile/desktop acceptance criteria. Existing Store/DM behavior remains unchanged.
 
 ### Weekly research and growth review
 
