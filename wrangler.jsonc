@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "voxlae",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "placement": { "mode": "smart" },
+  // localConnectionString is only for `wrangler dev`/preview emulation (no credentials; local Postgres).
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "e29d8a64f88f4dca9ba47f9e91c21a80", "localConnectionString": "postgresql://postgres:postgres@localhost:5432/voxlae_local" }],
+  "queues": {
+    "producers": [{ "binding": "DM_SEND_QUEUE", "queue": "voxlae-dm-sends" }],
+    // No retries: a send can be partly done (public reply posted), and a retry would post it twice.
+    // runScheduledSends records failures on the execution row instead of throwing.
+    "consumers": [{ "queue": "voxlae-dm-sends", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 0, "dead_letter_queue": "voxlae-dm-sends-dlq" }]
+  },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "voxlae" }],
+  // Non-secret runtime configuration. Secrets are set with `wrangler secret` / the dashboard.
+  "vars": {
+    "MAIL_PORT": "465"
+  }
+}

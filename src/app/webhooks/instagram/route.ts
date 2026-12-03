@@ -32,6 +32,16 @@ import { runScheduledSends } from "@/domains/automation/send-worker";
  */
 export const maxDuration = 90;
 
+type DmSendQueue = { sendBatch(messages: { body: unknown; delaySeconds?: number }[]): Promise<unknown> };
+
+/** The Cloudflare Queue binding, present only when running on Workers. */
+function dmSendQueue(): DmSendQueue | undefined {
+  const context = (globalThis as Record<symbol, unknown>)[Symbol.for("__cloudflare-context__")] as
+    | { env?: { DM_SEND_QUEUE?: DmSendQueue } }
+    | undefined;
+  return context?.env?.DM_SEND_QUEUE;
+}
+
 export async function GET(request: Request) {
   const challenge = verifyHandshake(new URL(request.url).searchParams);
   if (challenge === null) {
@@ -63,7 +73,24 @@ export async function POST(request: Request) {
   // Sends that were decided still go out even when another event in the payload failed — the
   // redelivery will skip them as duplicates, so this is the only time they run.
   if (result.sendJobs.length > 0) {
-    after(() => runScheduledSends(result.sendJobs));
+    // On Cloudflare Workers, post-response work is cut off ~30s after the response, shorter than the
+    // 4–25s jitter plus rate-limit backoff. There the same sends go to a queue, delayed by their own
+    // jitter, and the consumer (worker.ts) runs them through the same `runScheduledSends`. A failed
+    // enqueue falls back to the in-process path (a redelivery would stop at dedup and never send).
+    const queue = dmSendQueue();
+    if (queue) {
+      try {
+        await queue.sendBatch(result.sendJobs.map((send) => ({
+          body: send,
+          delaySeconds: Math.max(0, Math.ceil((send.runAfter - Date.now()) / 1000)),
+        })));
+      } catch (error) {
+        console.error(`[ig-webhook] enqueue failed: ${error instanceof Error ? error.message : String(error)}`);
+        after(() => runScheduledSends(result.sendJobs));
+      }
+    } else {
+      after(() => runScheduledSends(result.sendJobs));
+    }
   }
 
   return new NextResponse(null, { status: result.retryable > 0 ? 500 : 200 });
