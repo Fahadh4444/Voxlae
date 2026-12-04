@@ -39,7 +39,7 @@ export const MARKETING_PAGES: Record<string, MarketingPage> = {
     ],
     faqs: [
       { question: 'Can I use affiliate links?', answer: 'Yes, you can add existing affiliate URLs. Your affiliate program determines eligibility, disclosure requirements and commissions; Voxlae does not verify earnings.' },
-      { question: 'Can I change my Store address?', answer: 'Your public Store name is fixed in this version. Check its spelling before claiming it. You can edit the display name and content.' },
+      { question: 'Can I change my Store address?', answer: 'Yes. You can change your Store address in Store settings once every 14 days. Your old address redirects to the new one for 30 days, then becomes available to others. You can edit the display name and content anytime.' },
       { question: 'Will my Store appear in Google?', answer: 'Indexing is never guaranteed. Search visibility requires your permission, a verified email, a bio of at least 20 characters and at least three visible destination links. Smaller published Stores remain shareable.' },
     ],
   },
