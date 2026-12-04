@@ -16,7 +16,7 @@ Updated 12 November 2026. This records the agreed scope so later work does not b
 
 Store workflow is inspired by the Editor / Appearance / Analytics / Settings structure documented in [SuperProfile's store guide](https://iris.superprofile.bio/help/cosmofeed/articles/how-to-set-up-your-online-store-link-in-bio), accessed 10 November 2026. The interface is designed for Voxlae, not copied.
 
-A creator claims one available, lowercase name (3–30 letters, numbers, and hyphens). The public address is `/s/name`. A unique database constraint resolves concurrent claims. The address is reserved on creation and stays fixed in this version; the display name remains editable.
+A creator claims one available, lowercase name (3–30 letters, numbers, and hyphens). The public address is `/s/name`. A unique database constraint resolves concurrent claims. The address is reserved on creation. It can be changed from Store Settings once every 14 days (see Address changes); the display name remains editable.
 
 Creators can mix links, outbound product recommendations, and collection headings. They can reorder, hide, and remove items. Photos are uploaded to Voxlae's photo storage (see below) or given as image URLs. Product price/button labels are descriptive text: clicking opens the creator's external seller link. Voxlae does not charge buyers or deliver paid products in this phase.
 
