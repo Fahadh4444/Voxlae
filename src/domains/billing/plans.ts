@@ -24,6 +24,16 @@ export const yearlyPerMonth = () => Math.round(BILLING_PLANS.yearly.amount / 120
 export const formatRupees = (paise: number) =>
   `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: paise % 100 ? 2 : 0 })}`;
 
+/**
+ * When a new subscription takes its first payment: the end of the trial or of the paid period,
+ * or null when that is already past (Razorpay then charges at checkout). The server sends the same
+ * moment to Razorpay as `start_at`, so the pages and Razorpay agree.
+ */
+export function firstChargeAt(trialEndsAt: string | number, paidUntil: string | number | null, now = Date.now()): string | null {
+  const start = Math.max(new Date(trialEndsAt).getTime(), paidUntil ? new Date(paidUntil).getTime() : 0);
+  return start > now + 60_000 ? new Date(start).toISOString() : null;
+}
+
 /** Billing status the workspace receives. */
 export type BillingStatus = {
   /** False until Razorpay keys and plans are configured; then nothing is locked. */
@@ -31,6 +41,8 @@ export type BillingStatus = {
   hasAccess: boolean;
   reason: 'admin' | 'not_enabled' | 'trial' | 'subscribed' | 'grace' | 'trial_ended' | 'subscription_ended';
   trialEndsAt: string;
+  /** Next automatic payment of a live, uncancelled plan; null when none is scheduled. */
+  nextChargeAt: string | null;
   subscription: null | {
     plan: BillingPlan;
     status: string;
