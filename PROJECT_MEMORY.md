@@ -12,6 +12,12 @@ At the founder's request, Store offers, Store photos (R2), address changes, the 
 
 On the founder's 3 December request, **`voxlae.com` now runs on Cloudflare Workers** (Worker `voxlae`, OpenNext, Next 16.5.0). The `voxlae.com` zone is on Cloudflare after Hostinger's nameservers were switched to Cloudflare; registration stays at Hostinger. Supabase is unchanged and reached through Hyperdrive `voxlae-db` with caching off. Instagram DM sends go through Queue `voxlae-dm-sends`. Workers Builds deploys `prod`. Verified live checks, open items (merge PR #3, first Workers Build, real DM/OAuth tests, Vercel disconnect) and rollback: [Cloudflare release record](docs/releases/2026-12-03-cloudflare.md). Incident (3 December, 18:22–18:27 UTC): the Workers database client's `fetch_types: false` made postgres.js return `array_agg` arrays as strings. The Instagram dispatcher crashed (`public_texts?.some is not a function`), and one Muse comment was left `MATCHED` with no reply or DM. PR #4 removed the option and was deployed by Workers Builds (`bc6c66fb`). A real comment through the queue still needs confirming. On 4 December, at the founder's request, the Vercel project was **deleted**, so there's no Vercel rollback; the local `.env.production` was confirmed to hold the same secrets. Resolvers that still cache the old Hostinger nameservers (A TTL 4 h, NS TTL 24 h) briefly reached Vercel's 404; the founder accepted that because there are no users yet. This supersedes the Vercel/Hostinger-DNS statements below and the "no migration approved" note in the hosting comparison.
 
+**Email on Workers (5 December 2026):**
+- Transactional email goes through Google Workspace Gmail SMTP (`smtp.gmail.com:465`, `MAIL_USERNAME` with an app password, sent as `no-reply@`). Cloudflare Email Sending is not used.
+- On Workers, emails failed with "proxy request failed, cannot connect to the specified address", because nodemailer connected by IP with a TLS server name, which `tls.connect` there refuses. By host name it works.
+- `src/lib/mailer.ts` now opens the socket by name through `getSocket`; this was verified from Cloudflare's runtime. Failure logs no longer include the email body (codes, invite links).
+- Founder decision: stay on Gmail (limit 2,000/day). Move to Cloudflare Email Sending when volume grows.
+
 ## Current production status — 2 December 2026
 
 The creator pivot and reliability work are **deployed** at `https://voxlae.com` through [PR #1](https://github.com/Fahadh4444/Voxlae/pull/1), merge `6507cef`. Vercel automatically deployed GitHub `prod`; DNS is currently Hostinger. Cloudflare is not in the observed serving path. Production Supabase was migrated from V48 to V52 with account preservation and RLS checks.
@@ -111,7 +117,13 @@ Release evidence and limitations: [2 December release record](docs/releases/2026
   - Ego Lite checks of pricing (1440/390), About, refund, contact, the trial notice, the Billing tab and the plan gate (1440/390)
 - **Razorpay account (5 December 2026):** a new, separate Voxlae account was created with the founder entering the OTPs and PAN. In test mode it has keys, both plans and the webhook (`voxlae.com/webhooks/razorpay`, `subscription.*`). The founder's two other Razorpay accounts were not changed. A real **test-mode checkout passed** locally: Visa test card, ₹5 refundable authorisation, first charge deferred to the trial end, confirm stored `authenticated`, cancel worked on Razorpay.
 - **Not verified:** UPI AutoPay, a renewal charge, webhook delivery (production answers 404 until deploy) and live mode. Live mode needs Razorpay's website review and KYC/bank after deploy; plans and webhook must then be recreated in live mode.
-- **Released 5 December 2026** (PR #6, merge `4780287`, Workers Builds). Production DB migrated to V55 first. Razorpay **test-mode** settings are Worker secrets, so production checkout runs in test mode until live keys replace them. Before inviting creators, switch to live keys, plans and webhook. Then consider resetting `creator_billing_config.started_at` (set at the V55 migration, 5 December), so trials don't run out before live billing. Release record: [5 December release](docs/releases/2026-12-05.md). Details: [billing](docs/billing.md).
+- **Live payments (5 December 2026, 02:47 IST, founder: "go live"):** the Voxlae Razorpay account (`acc_U85V0eFa9W9aaU`) is activated, and `voxlae.com` is approved. Set up in live mode:
+  - live API keys, without an IP allowlist (Workers have no fixed egress IPs), after the founder's OTP
+  - live plans ₹199/month and ₹1,990/year
+  - live webhook `voxlae.com/webhooks/razorpay`, all 10 `subscription.*` events, alerts to support@
+
+  The five Worker secrets now hold the live values. The local copy is in the git-ignored `.env.production`; `.env.local` keeps the test keys. `creator_billing_config.started_at` was reset to 4 Dec 21:17 UTC, so every account's 14-day trial runs from go-live. Test billing rows were removed. The live endpoint accepts only the live webhook secret. Razorpay's own test-mode deliveries reached the deployed endpoint before the switch. **Not yet seen:** a real live payment, a renewal and UPI AutoPay.
+- **Released 5 December 2026** (PR #6, merge `4780287`, Workers Builds). Production DB migrated to V55 first. Released with test-mode settings and switched to live the same night (see above). Release record: [5 December release](docs/releases/2026-12-05.md). Details: [billing](docs/billing.md).
 
 ## Reliability and activation follow-up — 2 December 2026
 
