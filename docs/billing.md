@@ -1,6 +1,6 @@
 # Voxlae Creator billing (Razorpay Subscriptions)
 
-Status: **released 5 December 2026 with Razorpay test-mode keys** ([release record](releases/2026-12-05.md)). Founder decisions are recorded in [PROJECT_MEMORY.md](../PROJECT_MEMORY.md).
+Status: **live since 5 December 2026 (02:47 IST)**; released the same night with test keys first ([release record](releases/2026-12-05.md)). Founder decisions are recorded in [PROJECT_MEMORY.md](../PROJECT_MEMORY.md).
 
 ## What creators get
 
@@ -62,7 +62,7 @@ Access rule: admin, billing off, `paid_until` in the future, an active trial, or
    A real test checkout passed. Until the deploy, `voxlae.com/webhooks/razorpay` answers 404, so test deliveries fail. If Razorpay has disabled the webhook by then, re-enable it after deploying.
 2. **Done 5 December:** V53–V55 applied in production.
 3. **Done 5 December:** five settings added as Workers secrets (test keys), then deployed.
-4. After Razorpay approves the website and KYC:
+4. **Done 5 December (02:47 IST):** after Razorpay approved the website and KYC:
    - switch to live keys
    - recreate the plans in live mode (plan IDs differ between modes)
    - recreate the webhook
