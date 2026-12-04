@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { confirmSubscription, startSubscription } from '@/api/billing';
-import { BILLING_PLANS, formatRupees, yearlyPerMonth, PLAN_FEATURES, type BillingPlan } from '@/domains/billing/plans';
+import { BILLING_PLANS, firstChargeAt, formatRupees, yearlyPerMonth, PLAN_FEATURES, type BillingPlan } from '@/domains/billing/plans';
 import { useBilling, longDate } from '@/context/BillingContext';
 import { useUser } from '@/context/UserContext';
 import { openSubscriptionCheckout } from './razorpayCheckout';
@@ -15,15 +15,21 @@ export default function PlanPicker({ heading = 'Voxlae Creator' }: { heading?: s
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const trialLeft = status?.reason === 'trial' ? status.trialEndsAt : null;
+  // When the first payment would be taken if they subscribed now: the end of the trial or paid period.
+  const firstCharge = status ? firstChargeAt(status.trialEndsAt, status.subscription?.paidUntil ?? null) : null;
+  const option = BILLING_PLANS[plan];
+  const every = `every ${option.period}`;
   const subscribe = async () => {
     setBusy(true); setProblem(null); setDone(null);
     try {
       const started = await startSubscription(plan);
-      const response = await openSubscriptionCheckout({ keyId: started.keyId, subscriptionId: started.subscriptionId, description: `Voxlae Creator · ${BILLING_PLANS[plan].label}`, name: user?.name, email: user?.email });
+      const description = started.firstChargeAt
+        ? `Voxlae Creator · ${formatRupees(started.amount)}/${option.period} from ${longDate(started.firstChargeAt)}`
+        : `Voxlae Creator · ${option.label}`;
+      const response = await openSubscriptionCheckout({ keyId: started.keyId, subscriptionId: started.subscriptionId, description, name: user?.name, email: user?.email });
       if (!response) return;
       setStatus(await confirmSubscription({ paymentId: response.razorpay_payment_id, subscriptionId: response.razorpay_subscription_id, signature: response.razorpay_signature }));
-      setDone(started.firstChargeAt ? `You’re subscribed. Your first payment of ${formatRupees(started.amount)} is on ${longDate(started.firstChargeAt)}, when your trial ends.` : 'You’re subscribed. Thank you for supporting Voxlae!');
+      setDone(started.firstChargeAt ? `You’re subscribed. Your first payment of ${formatRupees(started.amount)} is on ${longDate(started.firstChargeAt)}, then ${every}.` : 'You’re subscribed. Thank you for supporting Voxlae!');
     } catch (error) {
       setProblem(error instanceof Error ? error.message : 'We couldn’t start the payment. Try again.');
     } finally { setBusy(false); }
@@ -45,10 +51,17 @@ export default function PlanPicker({ heading = 'Voxlae Creator' }: { heading?: s
     <ul className="bl-features">{PLAN_FEATURES.map(feature => <li key={feature}>{feature}</li>)}</ul>
     {problem && <p className="bl-message bl-message--error" role="alert">{problem}</p>}
     {done && <p className="bl-message bl-message--success" role="status">{done}</p>}
-    {!done && <button type="button" className="ws-button ws-button--primary bl-subscribe" onClick={subscribe} disabled={busy}>{busy ? 'Opening secure checkout…' : `Subscribe · ${formatRupees(BILLING_PLANS[plan].amount)}/${BILLING_PLANS[plan].period}`}</button>}
+    {!done && <>
+      <dl className="bl-schedule" aria-label="When you pay">
+        {firstCharge ? <>
+          <div><dt>Today</dt><dd>Razorpay takes a small amount to set up automatic payments and refunds it automatically.</dd></div>
+          <div><dt>From {longDate(firstCharge)}</dt><dd>{formatRupees(option.amount)}, then {every}. Cancel before {longDate(firstCharge)} and you pay nothing.</dd></div>
+        </> : <div><dt>Today</dt><dd>{formatRupees(option.amount)}, then {every}.</dd></div>}
+      </dl>
+      <button type="button" className="ws-button ws-button--primary bl-subscribe" onClick={subscribe} disabled={busy}>{busy ? 'Opening secure checkout…' : `Subscribe · ${formatRupees(option.amount)}/${option.period}`}</button>
+    </>}
     <p className="bl-fine">
-      {trialLeft ? <>You won’t be charged until your trial ends on {longDate(trialLeft)}. </> : null}
-      Prices include applicable taxes. Payments are processed securely by Razorpay (UPI, cards, netbanking). Cancel anytime from Account → Billing. See our <a href="/refund-policy">refund policy</a>.
+      Prices include applicable taxes. Payments are processed securely by Razorpay (UPI, cards, netbanking). Razorpay’s checkout shows a final date years away: that is how long the plan can renew at most, not a commitment. Cancel anytime from Account → Billing. See our <a href="/refund-policy">refund policy</a>.
     </p>
   </div>;
 }

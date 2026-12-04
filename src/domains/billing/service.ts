@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { isAdminEmail } from '@/domains/identity/access';
-import { BILLING_PLANS, TRIAL_DAYS, type BillingPlan, type BillingStatus } from './plans';
+import { BILLING_PLANS, TRIAL_DAYS, firstChargeAt, type BillingPlan, type BillingStatus } from './plans';
 import { hmacHex, razorpay, razorpayConfig, RazorpayError, sameHex, type RazorpaySubscription } from './razorpay';
 
 /**
@@ -57,11 +57,16 @@ export async function getBillingStatus(userId: number, email: string | null | un
     : trialEnd.getTime() > now ? 'trial'
     : row && ACCESS_STATES.has(row.status) ? (row.status === 'active' ? 'subscribed' : 'grace')
     : row && paidUntil ? 'subscription_ended' : 'trial_ended';
+  const nextChargeAt = !row || row.cancel_at_period_end ? null
+    : row.status === 'authenticated' ? firstChargeAt(trialEnd.getTime(), row.paid_until ? iso(row.paid_until) : null, now)
+    : row.status === 'active' && paidUntil > now ? iso(row.paid_until)
+    : null;
   return {
     enabled,
     hasAccess: !['trial_ended', 'subscription_ended'].includes(reason),
     reason,
     trialEndsAt: trialEnd.toISOString(),
+    nextChargeAt,
     subscription: row ? { plan: row.plan, status: row.status, paidUntil: iso(row.paid_until), cancelAtPeriodEnd: row.cancel_at_period_end } : null,
     payments: payments.map(payment => ({ id: payment.provider_payment_id, plan: payment.plan, amount: Number(payment.amount), currency: payment.currency.trim(), paidAt: iso(payment.paid_at)! })),
   };
@@ -79,23 +84,21 @@ export async function startSubscription(userId: number, plan: BillingPlan) {
   if (!config) throw new BillingError('billing_unavailable', 'Payments aren’t set up yet. Please try again later.', 503);
   const row = await subscriptionRow(userId);
   if (row && ACCESS_STATES.has(row.status) && !row.cancel_at_period_end) throw new BillingError('already_subscribed', 'You already have an active plan.', 409);
+  const firstCharge = firstChargeAt((await trialEndsAt(userId)).getTime(), row?.paid_until ? iso(row.paid_until) : null);
   if (row?.status === 'created' && row.plan === plan) {
     const existing = await razorpay.getSubscription(row.provider_subscription_id).catch(() => null);
-    if (existing?.status === 'created') return checkoutDetails(config.keyId, plan, existing.id);
+    if (existing?.status === 'created') return checkoutDetails(config.keyId, plan, existing.id, firstCharge);
   }
-  const trialEnd = (await trialEndsAt(userId)).getTime();
-  const paidUntil = row?.paid_until ? new Date(row.paid_until).getTime() : 0;
-  const startAt = Math.max(trialEnd, paidUntil);
   const subscription = await razorpay.createSubscription({
     plan_id: config.plans[plan],
     total_count: CYCLES[plan],
-    ...(startAt > Date.now() + 60_000 ? { start_at: Math.floor(startAt / 1000) } : {}),
+    ...(firstCharge ? { start_at: Math.floor(new Date(firstCharge).getTime() / 1000) } : {}),
     notes: { voxlae_user_id: String(userId) },
   });
   await db.execute(sql`
     INSERT INTO creator_subscriptions (user_id,plan,status,provider_subscription_id) VALUES (${userId},${plan},'created',${subscription.id})
     ON CONFLICT (user_id) DO UPDATE SET plan=EXCLUDED.plan,status='created',provider_subscription_id=EXCLUDED.provider_subscription_id,cancel_at_period_end=false,updated_at=now()`);
-  return checkoutDetails(config.keyId, plan, subscription.id, startAt > Date.now() + 60_000 ? new Date(startAt).toISOString() : null);
+  return checkoutDetails(config.keyId, plan, subscription.id, firstCharge);
 }
 function checkoutDetails(keyId: string, plan: BillingPlan, subscriptionId: string, firstChargeAt: string | null = null) {
   return { keyId, subscriptionId, plan, amount: BILLING_PLANS[plan].amount, firstChargeAt };
