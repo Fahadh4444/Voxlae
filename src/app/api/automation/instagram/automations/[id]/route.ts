@@ -7,6 +7,7 @@ import {
   updateAutomation,
 } from "@/domains/automation/crud";
 import { ValidationError } from "@/domains/automation/validation";
+import { BillingError, requirePlanAccess } from "@/domains/billing/service";
 
 interface Ctx {
   params: Promise<{ id: string }>;
@@ -48,6 +49,7 @@ export async function DELETE(request: Request, { params }: Ctx) {
 export async function PUT(request: Request, { params }: Ctx) {
   try {
     const claims = await requireRole(request, "INFLUENCER");
+    await requirePlanAccess(claims.userId, claims.email); // editing needs a plan after the trial
     const { id } = await params;
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") {
@@ -60,6 +62,7 @@ export async function PUT(request: Request, { params }: Ctx) {
   } catch (error) {
     const response = toAuthErrorResponse(error);
     if (response) return response;
+    if (error instanceof BillingError) return fail(error.code, error.message, error.status);
     if (error instanceof ValidationError) return fail("invalid_request", error.message, 400);
     throw error;
   }

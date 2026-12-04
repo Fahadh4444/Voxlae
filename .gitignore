@@ -48,3 +48,6 @@ next-env.d.ts
 /.open-next/
 /.wrangler/
 .dev.vars*
+
+# Store photos saved locally when not running on Cloudflare (R2 in production)
+/.local-media

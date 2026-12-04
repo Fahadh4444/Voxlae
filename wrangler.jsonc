@@ -16,6 +16,8 @@
     "consumers": [{ "queue": "voxlae-dm-sends", "max_batch_size": 10, "max_batch_timeout": 1, "max_retries": 0, "dead_letter_queue": "voxlae-dm-sends-dlq" }]
   },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "voxlae" }],
+  // Store photos (profile, cover, item images). Served by the app at /media/<file>; see src/domains/store/media.ts.
+  "r2_buckets": [{ "binding": "STORE_MEDIA", "bucket_name": "voxlae-store-media" }],
   // Non-secret runtime configuration. Secrets are set with `wrangler secret` / the dashboard.
   "vars": {
     "MAIL_PORT": "465"

@@ -1,9 +1,10 @@
 import { NextRequest,NextResponse } from 'next/server';
-import { getPublicStore,recordClick } from '@/domains/store/service';
+import { getPublicStore,movedStoreAddress,recordClick } from '@/domains/store/service';
 import { allowTraffic,validVisitId,visitCookie } from '@/domains/store/traffic';
 export async function GET(request:NextRequest,{params}:{params:Promise<{slug:string;itemId:string}>}) {
   const {slug,itemId}=await params;
   const store=await getPublicStore(slug);
+  if(!store){const moved=await movedStoreAddress(slug);if(moved)return NextResponse.redirect(new URL(`/s/${moved}/go/${encodeURIComponent(itemId)}`,request.url),307);}
   const item=store?.document.items.find(item=>item.id===itemId && item.visible && item.type!=='heading');
   if(!store||!item)return new NextResponse('This link is no longer available.',{status:404});
   let destination:URL;

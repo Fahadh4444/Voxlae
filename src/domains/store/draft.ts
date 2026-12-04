@@ -21,7 +21,7 @@ export function restoreRemovedItem(items: StoreItem[], removed: {item:StoreItem;
 }
 
 export function validationField(path: PropertyKey[], document: StoreDocument): string {
-  if (path[0] === 'items' && typeof path[1] === 'number') return `item-${document.items[path[1]]?.id}-${String(path[2]||'title')}`;
+  if (path[0] === 'items' && typeof path[1] === 'number') return `item-${document.items[path[1]]?.id}-${path.length > 2 ? path.slice(2).map(String).join('.') : 'title'}`;
   if (path[0] === 'socials' && typeof path[1] === 'number') return `social-${document.socials[path[1]]?.platform}`;
   return path.join('.');
 }

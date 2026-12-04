@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
+import { deleteMediaFiles, mediaKeysForUser } from "@/domains/store/media";
+import { cancelSubscriptionForDeletion } from "@/domains/billing/service";
 
 /**
  * Permanent account deletion. Ports `AccountDeletionService`.
@@ -33,7 +35,13 @@ export async function deleteAccount(userId: number): Promise<DeletionResult | nu
   if (!users[0]) return null;
   const email = users[0].email;
 
-  return db.transaction(async (tx) => {
+  // Stop any Razorpay mandate first, so a deleted account is never charged again. If Razorpay can't
+  // be reached this throws and nothing is deleted. Payment records stay (user_id is cleared).
+  await cancelSubscriptionForDeletion(userId);
+
+  // Store photo files live outside the database; read their keys now and delete them once the rows are gone.
+  const mediaKeys = await mediaKeysForUser(userId);
+  const result = await db.transaction(async (tx) => {
     // Collected first, for the reason above: after the user row is gone there is nothing left to
     // join through to find these channel ids.
     const channels = await tx.execute<{ [key: string]: unknown; external_account_id: string }>(sql`
@@ -111,4 +119,6 @@ export async function deleteAccount(userId: number): Promise<DeletionResult | nu
 
     return { userId, email, youtubeChannels: channelIds.length };
   });
+  await deleteMediaFiles(mediaKeys);
+  return result;
 }
