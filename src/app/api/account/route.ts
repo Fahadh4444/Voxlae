@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth";
 import { clearRefreshCookie } from "@/lib/refresh-cookie";
 import { deleteAccount } from "@/domains/identity/account-deletion";
 import { authErrorResponse, unexpected } from "@/lib/auth-errors";
+import { BillingError } from "@/domains/billing/service";
 
 /**
  * DELETE /api/account — takes over from `AccountController.deleteAccount`.
@@ -32,6 +33,7 @@ export async function DELETE(request: Request) {
     );
     return clearRefreshCookie(new NextResponse(null, { status: 204 }));
   } catch (error) {
+    if (error instanceof BillingError) return fail(error.code, error.message, error.status);
     return unexpected(error);
   }
 }

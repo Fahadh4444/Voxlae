@@ -1,4 +1,5 @@
-import type { StoreFont } from './types';
+import type { CSSProperties } from 'react';
+import type { StoreDocument, StoreFont } from './types';
 export const STORE_THEMES = [
   { id:'canvas', name:'Canvas', family:'Light', background:'#faf7f1', surface:'#ffffff', text:'#29354a', muted:'#5c6473', accent:'#284639' },
   { id:'terracotta', name:'Terracotta', family:'Warm', background:'#f8eee6', surface:'#fffaf6', text:'#4e3428', muted:'#6e5849', accent:'#9c472c' },
@@ -36,4 +37,12 @@ export const STORE_FONTS: { id: StoreFont; name: string; css: string }[] = [
 export function accentInk(hex: string) {
   const [r,g,b] = [1,3,5].map(index => parseInt(hex.slice(index,index+2),16) / 255).map(v=>v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4);
   return (.2126*r+.7152*g+.0722*b) > .179 ? '#000000' : '#ffffff';
+}
+
+/** CSS variables shared by the public Store, offer pages and the editor preview. */
+export function storeThemeStyle(document: StoreDocument): CSSProperties {
+  const theme=STORE_THEMES.find(theme=>theme.id===document.appearance.theme)||STORE_THEMES[0];
+  const accent=/^#[0-9a-f]{6}$/i.test(document.appearance.accent)?document.appearance.accent:theme.accent;
+  const font=STORE_FONTS.find(font=>font.id===document.appearance.font)||STORE_FONTS[0];
+  return {'--sf-bg':theme.background,'--sf-card':theme.surface,'--sf-text':theme.text,'--sf-muted':theme.muted,'--sf-accent':accent,'--sf-on-accent':accentInk(accent),'--sf-font':font.css,'--sf-radius':({square:'0px',soft:'12px',round:'24px',pill:'40px'})[document.appearance.corners]} as CSSProperties;
 }

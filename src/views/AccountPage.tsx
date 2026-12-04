@@ -9,6 +9,7 @@
  * - Danger Zone (sign out, delete account)
  */
 
+import BillingPanel from '@/components/billing/BillingPanel';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate, Link } from '@/lib/router';
 import { useUser } from '../context/UserContext';
@@ -62,8 +63,10 @@ const THEME_OPTIONS: {
 
 const AccountPage: React.FC = () => {
   const { user, logout, refreshUserProfile } = useUser();
-  const [accountTab,setAccountTab]=useState<'profile'|'security'|'appearance'>('profile');
-  const accountTabs=[{id:'profile',label:'Profile'},{id:'security',label:'Security'},{id:'appearance',label:'Appearance'}] as const;
+  const [accountTab,setAccountTab]=useState<'profile'|'billing'|'security'|'appearance'>('profile');
+  const accountTabs=[{id:'profile',label:'Profile'},{id:'billing',label:'Billing'},{id:'security',label:'Security'},{id:'appearance',label:'Appearance'}] as const;
+  // /account?tab=billing opens the Billing tab (links from the trial notice and plan gate).
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get('tab')==='billing')setAccountTab('billing');},[]);
   const { showToast, showModal } = useUI();
   const { preference, setPreference } = useTheme();
   const navigate = useNavigate();
@@ -206,6 +209,7 @@ const AccountPage: React.FC = () => {
             <div className="ac-row"><div><strong>Email address</strong><p>{email}</p><small>Your sign-in email cannot be changed here.</small></div></div>
             <div className="ac-store-note"><span>Looking to change your public profile?</span><Link to="/influencer/store">Open your store →</Link></div>
           </section>}
+          {accountTab==='billing'&&<BillingPanel/>}
           {accountTab==='security'&&<section id="account-security" className="ac-panel"><div className="ac-panel-heading"><div><h2>Keep your account secure.</h2><p>Manage the password you use to sign in.</p></div></div>
             {passwordLoadError?<div className="ac-inline-error" role="alert">We couldn’t load your sign-in options.<button type="button" onClick={()=>{setPasswordLoadError(false);getUserProfile().then(profile=>setHasPassword(!!profile.hasPassword)).catch(()=>setPasswordLoadError(true));}}>Try again</button></div>:hasPassword===null?<p className="ac-muted" role="status">Loading sign-in options…</p>:!showPasswordForm?<div className="ac-row ac-row--first"><div><strong>{hasPassword?'Password':'Add a password'}</strong><p>{hasPassword?'Update the password used with your sign-in email.':'Use your email and password as another way to sign in.'}</p></div><button type="button" className="ac-button" onClick={()=>setShowPasswordForm(true)}>{hasPassword?'Change password':'Set password'}</button></div>:<form className="ac-edit-form" onSubmit={event=>{event.preventDefault();void handleSavePassword();}}>{hasPassword&&<label className="ac-field">Current password<input type="password" value={passwordForm.current} autoComplete="current-password" required disabled={isSavingPassword} onChange={event=>setPasswordForm(previous=>({...previous,current:event.target.value}))}/></label>}<label className="ac-field">New password<input type="password" value={passwordForm.next} autoComplete="new-password" minLength={8} required disabled={isSavingPassword} onChange={event=>setPasswordForm(previous=>({...previous,next:event.target.value}))}/><small>Use at least 8 characters. Saving signs you out so you can sign in with your new password.</small></label><label className="ac-field">Confirm new password<input type="password" value={passwordForm.confirm} autoComplete="new-password" minLength={8} required disabled={isSavingPassword} onChange={event=>setPasswordForm(previous=>({...previous,confirm:event.target.value}))}/></label><div className="ac-actions"><button type="submit" className="ws-button ws-button--primary" disabled={isSavingPassword}>{isSavingPassword?'Saving…':'Save password'}</button><button type="button" className="ac-button" disabled={isSavingPassword} onClick={()=>{setShowPasswordForm(false);setPasswordForm({current:'',next:'',confirm:''});}}>Cancel</button></div></form>}
           </section>}

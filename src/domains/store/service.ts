@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { newStoreDocument, type CreatorStore, type PublicStore, type StoreDocument, type StoreAnalytics } from './types';
+import { isOfferType, newStoreDocument, type CreatorStore, type PublicStore, type StoreDocument, type StoreAnalytics, type StoreItem } from './types';
 import { slugSchema, documentSchema } from './validation';
 import { recordActivation } from '@/domains/activation/service';
 import { storeIndexingIssues } from './seo';
@@ -9,33 +9,89 @@ export class StoreError extends Error {
   constructor(public code: string, message: string, public status = 400) { super(message); }
 }
 const RESERVED = new Set(['voxlae','admin','support','help','api','store','stores','settings','account','signin','signup','privacy','terms','www','official','payments','dashboard','login','templates','creators']);
-type StoreRow = { [key:string]:unknown; id:string; slug:string; draft:StoreDocument; published:boolean; version:number; published_at:string|null; updated_at:string };
+/** A Store address can change once in this many days. */
+export const ADDRESS_CHANGE_COOLDOWN_DAYS = 14;
+/** An old address keeps redirecting to the new one, and stays reserved for its owner, this long. */
+export const OLD_ADDRESS_REDIRECT_DAYS = 30;
+const DAY_MS = 86_400_000;
+type StoreRow = { [key:string]:unknown; id:string; slug:string; draft:StoreDocument; published:boolean; version:number; published_at:string|null; updated_at:string; slug_changed_at:string|null };
+function nextAddressChange(changedAt: string|null) {
+  if (!changedAt) return null;
+  const next = new Date(changedAt).getTime() + ADDRESS_CHANGE_COOLDOWN_DAYS * DAY_MS;
+  return next > Date.now() ? new Date(next).toISOString() : null;
+}
 function serialize(row: StoreRow): CreatorStore {
-  return { id:row.id, slug:row.slug, draft:row.draft, published:row.published, version:Number(row.version), publishedAt:row.published_at ? new Date(row.published_at).toISOString() : null, updatedAt:new Date(row.updated_at).toISOString() };
+  return { id:row.id, slug:row.slug, draft:row.draft, published:row.published, version:Number(row.version), publishedAt:row.published_at ? new Date(row.published_at).toISOString() : null, updatedAt:new Date(row.updated_at).toISOString(), nextAddressChangeAt:nextAddressChange(row.slug_changed_at) };
+}
+function isUniqueViolation(error: unknown) {
+  const cause=error as {code?:string;cause?:{code?:string}};
+  return (cause.code || cause.cause?.code)==='23505';
 }
 export async function getOwnStore(userId: number): Promise<CreatorStore|null> {
-  const [row]=await db.execute<StoreRow>(sql`SELECT id,slug,draft,published,version,published_at,updated_at FROM creator_stores WHERE user_id=${userId}`);
+  const [row]=await db.execute<StoreRow>(sql`SELECT id,slug,draft,published,version,published_at,updated_at,slug_changed_at FROM creator_stores WHERE user_id=${userId}`);
   return row ? serialize(row) : null;
 }
-export async function availability(slug: string) {
+/** A name is taken by any Store's current address, or by another Store's recently replaced address. */
+async function nameTaken(slug: string, userId: number) {
+  const rows=await db.execute(sql`SELECT 1 FROM creator_stores WHERE slug=${slug}
+    UNION ALL SELECT 1 FROM store_slug_redirects r JOIN creator_stores s ON s.id=r.store_id
+      WHERE r.old_slug=${slug} AND s.user_id<>${userId} AND r.created_at>now()-make_interval(days=>${OLD_ADDRESS_REDIRECT_DAYS}::int)
+    LIMIT 1`);
+  return rows.length>0;
+}
+export async function availability(slug: string, userId: number) {
   if (RESERVED.has(slug)) return {slug,available:false,reason:'This name is reserved. Try another.'};
-  const rows=await db.execute(sql`SELECT 1 FROM creator_stores WHERE slug=${slug} LIMIT 1`);
-  return {slug,available:rows.length===0,reason:rows.length ? 'This name is already taken.' : 'This name is available.'};
+  const taken=await nameTaken(slug,userId);
+  return {slug,available:!taken,reason:taken ? 'This name is already taken.' : 'This name is available.'};
 }
 export async function createStore(userId:number,slug:string,displayName:string) {
   if (RESERVED.has(slug)) throw new StoreError('name_unavailable','This store name is reserved.',409);
   const existing=await getOwnStore(userId);
   if (existing) return existing;
+  if (await nameTaken(slug,userId)) throw new StoreError('name_unavailable','This name is already taken. Please choose another.',409);
   try {
     await db.execute(sql`INSERT INTO creator_stores (user_id,slug,draft) VALUES (${userId},${slug},${JSON.stringify(newStoreDocument(displayName))}::jsonb) ON CONFLICT (user_id) DO NOTHING`);
   } catch (error) {
-    const cause=error as {code?:string;cause?:{code?:string}};
-    if ((cause.code || cause.cause?.code)==='23505') throw new StoreError('name_unavailable','Someone just claimed this name. Please choose another.',409);
+    if (isUniqueViolation(error)) throw new StoreError('name_unavailable','Someone just claimed this name. Please choose another.',409);
     throw error;
   }
   const created = await getOwnStore(userId);
   if (created) await recordActivation(userId,'store_created');
   return created;
+}
+/**
+ * Moves the Store to a new address. Allowed once every ADDRESS_CHANGE_COOLDOWN_DAYS. The old address
+ * redirects to the new one for OLD_ADDRESS_REDIRECT_DAYS and only this Store can take it back meanwhile.
+ */
+export async function changeAddress(userId:number,slug:string) {
+  if (RESERVED.has(slug)) throw new StoreError('name_unavailable','This name is reserved. Try another.',409);
+  try {
+    await db.transaction(async tx=>{
+      const [store]=await tx.execute<{[key:string]:unknown;id:string;slug:string;slug_changed_at:string|null}>(sql`SELECT id,slug,slug_changed_at FROM creator_stores WHERE user_id=${userId} FOR UPDATE`);
+      if (!store) throw new StoreError('store_not_found','Create your store first.',404);
+      if (store.slug===slug) throw new StoreError('same_address','This is already your Store address.',400);
+      const next=nextAddressChange(store.slug_changed_at);
+      if (next) throw new StoreError('address_change_too_soon',`You can change your address again on ${new Date(next).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})}.`,429);
+      const taken=await tx.execute(sql`SELECT 1 FROM creator_stores WHERE slug=${slug}
+        UNION ALL SELECT 1 FROM store_slug_redirects WHERE old_slug=${slug} AND store_id<>${store.id} AND created_at>now()-make_interval(days=>${OLD_ADDRESS_REDIRECT_DAYS}::int)
+        LIMIT 1`);
+      if (taken.length) throw new StoreError('name_unavailable','This name is already taken.',409);
+      // Taking back one of this Store's old addresses (or an expired one) ends that redirect.
+      await tx.execute(sql`DELETE FROM store_slug_redirects WHERE old_slug=${slug}`);
+      await tx.execute(sql`INSERT INTO store_slug_redirects (old_slug,store_id) VALUES (${store.slug},${store.id}) ON CONFLICT (old_slug) DO UPDATE SET store_id=EXCLUDED.store_id,created_at=now()`);
+      await tx.execute(sql`UPDATE creator_stores SET slug=${slug},slug_changed_at=now(),updated_at=now() WHERE id=${store.id}`);
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new StoreError('name_unavailable','Someone just claimed this name. Please choose another.',409);
+    throw error;
+  }
+  return getOwnStore(userId);
+}
+/** The current address of a published Store that recently moved away from `oldSlug`, if any. */
+export async function movedStoreAddress(oldSlug:string):Promise<string|null> {
+  if (!slugSchema.safeParse(oldSlug).success) return null;
+  const [row]=await db.execute<{[key:string]:unknown;slug:string}>(sql`SELECT s.slug FROM store_slug_redirects r JOIN creator_stores s ON s.id=r.store_id WHERE r.old_slug=${oldSlug} AND s.published=true AND r.created_at>now()-make_interval(days=>${OLD_ADDRESS_REDIRECT_DAYS}::int) LIMIT 1`);
+  return row?.slug ?? null;
 }
 export async function saveStore(userId:number,version:number,document:StoreDocument) {
   const rows=await db.execute(sql`UPDATE creator_stores SET draft=${JSON.stringify(document)}::jsonb,version=version+1,updated_at=now() WHERE user_id=${userId} AND version=${version} RETURNING id`);
@@ -57,6 +113,12 @@ export async function getPublicStore(slug:string):Promise<PublicStore|null> {
   if (!slugSchema.safeParse(slug).success) return null;
   const [row]=await db.execute<{[key:string]:unknown;id:string;slug:string;document:StoreDocument;email_verified:boolean;published_at:string}>(sql`SELECT s.id,s.slug,s.published_document AS document,s.published_at,u.email_verified FROM creator_stores s JOIN users u ON u.user_id=s.user_id WHERE s.slug=${slug} AND s.published=true LIMIT 1`);
   return row ? {id:row.id,slug:row.slug,document:row.document,indexable:row.document.settings.indexable && storeIndexingIssues(row.document,row.email_verified).length===0,publishedAt:new Date(row.published_at).toISOString()} : null;
+}
+/** A visible, published digital product or session. Drafts and hidden items are never returned. */
+export async function getPublicOffer(slug:string,itemId:string):Promise<{store:PublicStore;item:StoreItem}|null> {
+  const store=await getPublicStore(slug);
+  const item=store?.document.items.find(item=>item.id===itemId&&item.visible&&isOfferType(item.type)&&item.offer);
+  return store&&item ? {store,item} : null;
 }
 export async function recordVisit(storeId:string,visitId:string,referrer:string,device:string) {
   let source='Direct';

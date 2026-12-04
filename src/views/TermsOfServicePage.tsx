@@ -17,7 +17,7 @@ const TermsOfServicePage: React.FC = () => {
     <div className="privacy-page">
       <Seo
         title="Terms of Service — Voxlae"
-        description="The terms that govern your use of Voxlae, including connected social accounts, Instagram automations, acceptable use, and governing law."
+        description="The terms that govern your use of Voxlae, including your Store, Instagram automations, plans and payments, acceptable use, and governing law."
         canonicalPath="/terms"
         type="article"
       />
@@ -30,7 +30,7 @@ const TermsOfServicePage: React.FC = () => {
             Back to Home
           </Link>
           <h1 className="privacy-title">Terms of Service</h1>
-          <p className="privacy-updated">Last updated: July 29, 2026</p>
+          <p className="privacy-updated">Last updated: December 5, 2026</p>
         </header>
 
         <div className="privacy-content">
@@ -54,10 +54,12 @@ const TermsOfServicePage: React.FC = () => {
           <section className="privacy-section">
             <h2>2. Who We Are</h2>
             <p>
-              Voxlae is operated as a sole proprietorship based in India and registered under the
-              Government of India's Udyam (MSME) registration. Voxlae is a creator growth platform
-              that helps users connect their social media accounts, view analytics, and run approved
-              automations to grow their audience.
+              Voxlae is operated by Kasala Fahadh as a sole proprietorship based in India and
+              registered under the Government of India's Udyam (MSME) registration. References to
+              "Voxlae", "we" and "us" in these Terms mean that business. Voxlae is a creator business
+              workspace that helps influencers and content creators turn their influence into their own
+              business, with a customizable Store, Instagram comment-to-DM automations and creator
+              tools.
             </p>
           </section>
 
@@ -77,10 +79,11 @@ const TermsOfServicePage: React.FC = () => {
           <section className="privacy-section">
             <h2>4. The Service</h2>
             <p>
-              The Service allows you to connect supported social accounts (such as Instagram and
-              YouTube), view analytics and insights, create and share profiles, and
-              configure automations such as Instagram comment-triggered replies and direct messages.
-              We may add, modify, or discontinue features at any time.
+              The Service lets you build and publish a public Store at voxlae.com/s/your-name (with
+              links, product recommendations, digital products, 1:1 sessions, photos and analytics),
+              connect supported social accounts such as Instagram, configure automations such as
+              Instagram comment-triggered replies and direct messages, and use creator tools. We may
+              add, modify, or discontinue features at any time.
             </p>
           </section>
 
@@ -142,9 +145,41 @@ const TermsOfServicePage: React.FC = () => {
             </p>
           </section>
 
+          {/* Store and sales */}
+          <section className="privacy-section">
+            <h2>8. Your Store &amp; What You Sell</h2>
+            <p>
+              Your Store is public once you publish it. You are responsible for everything on it,
+              including your photos, text, prices, links and the products, sessions or
+              recommendations you offer. In particular:
+            </p>
+            <ul className="privacy-list">
+              <li>
+                Buyers currently pay you directly on your own checkout or booking page. Voxlae is not
+                a party to those sales, does not collect or hold that money, and is not responsible
+                for delivering, refunding or supporting what you sell. You are responsible for your
+                own terms, refunds, taxes and invoices for your sales.
+              </li>
+              <li>
+                Your offers must be lawful and accurately described, and you must have the rights to
+                sell or recommend them. Clearly disclose affiliate or sponsored links where the law
+                or platform rules require it.
+              </li>
+              <li>
+                You may not use your Store for illegal, counterfeit, adult, gambling, weapons, drugs,
+                financial-scheme or other prohibited products or services, or to mislead visitors.
+              </li>
+            </ul>
+            <p>
+              We may hide or unpublish a Store, or remove content from it, if it appears to break
+              these Terms or the law. Your Store address can be changed once every 14 days; a
+              previous address redirects to the new one for 30 days and is then released.
+            </p>
+          </section>
+
           {/* Acceptable use */}
           <section className="privacy-section">
-            <h2>8. Acceptable Use</h2>
+            <h2>9. Acceptable Use</h2>
             <p>When using the Service, you agree not to:</p>
             <ul className="privacy-list">
               <li>violate any applicable law or the rights of others;</li>
@@ -168,7 +203,7 @@ const TermsOfServicePage: React.FC = () => {
 
           {/* User content */}
           <section className="privacy-section">
-            <h2>9. Your Content</h2>
+            <h2>10. Your Content</h2>
             <p>
               You retain ownership of the content and information you provide or connect to the
               Service ("Your Content"). You grant Voxlae a limited, non-exclusive license to host,
@@ -180,7 +215,7 @@ const TermsOfServicePage: React.FC = () => {
 
           {/* IP */}
           <section className="privacy-section">
-            <h2>10. Intellectual Property</h2>
+            <h2>11. Intellectual Property</h2>
             <p>
               The Service, including its software, design, and the Voxlae name and logo, is owned by
               Voxlae and protected by intellectual-property laws. Except for the rights expressly
@@ -191,19 +226,54 @@ const TermsOfServicePage: React.FC = () => {
 
           {/* Fees */}
           <section className="privacy-section">
-            <h2>11. Plans, Fees &amp; Payments</h2>
+            <h2>12. Plans, Fees &amp; Payments</h2>
             <p>
-              Some features of the Service may be offered free of charge, while others may require a
-              paid plan. Where fees apply, the applicable pricing, billing cycle, and any renewal or
-              cancellation terms will be presented to you at the time of purchase. Unless required by
-              law or stated otherwise, fees are non-refundable. We may change our pricing on a
-              prospective basis with reasonable notice.
+              The Service is offered as a paid subscription, the Voxlae Creator plan, currently
+              ₹199 per month or ₹1,990 per year including applicable taxes (see{' '}
+              <Link to="/pricing">Pricing</Link>).
             </p>
+            <ul className="privacy-list">
+              <li>
+                <strong>Free trial:</strong> new accounts get a 14-day free trial with no payment
+                method required. After the trial, editing your Store, creating or switching on
+                Instagram automations and using the tools require an active plan. Your published
+                Store stays online.
+              </li>
+              <li>
+                <strong>Automatic renewal:</strong> plans renew automatically at the end of each
+                billing period using the payment method or UPI AutoPay mandate you authorize, until
+                you cancel. If you subscribe during your trial, the first payment is taken when the
+                trial ends.
+              </li>
+              <li>
+                <strong>Cancellation:</strong> you can cancel anytime from Account → Billing. You keep
+                access until the end of the period already paid for, and you will not be charged
+                again.
+              </li>
+              <li>
+                <strong>Refunds:</strong> refunds are handled as described in our{' '}
+                <Link to="/refund-policy">Refund &amp; Cancellation Policy</Link>.
+              </li>
+              <li>
+                <strong>Payment processing:</strong> payments are processed by Razorpay. We do not
+                store your card, UPI or bank details.
+              </li>
+              <li>
+                <strong>Price changes:</strong> we may change prices for future billing periods. We
+                will tell you by email at least 14 days before a change affects your renewal, and you
+                can cancel before it applies.
+              </li>
+              <li>
+                <strong>Fees on sales:</strong> Voxlae does not currently charge any fee on sales you
+                make through your own checkout links. If we introduce in-Store checkout, its fees
+                will be shown before you use it.
+              </li>
+            </ul>
           </section>
 
           {/* Third-party services */}
           <section className="privacy-section">
-            <h2>12. Third-Party Services</h2>
+            <h2>13. Third-Party Services</h2>
             <p>
               The Service relies on and interoperates with third-party platforms and services. We do
               not control those platforms and are not responsible for their availability, content, or
@@ -214,7 +284,7 @@ const TermsOfServicePage: React.FC = () => {
 
           {/* Disclaimers */}
           <section className="privacy-section">
-            <h2>13. Disclaimers</h2>
+            <h2>14. Disclaimers</h2>
             <p>
               The Service is provided on an "as is" and "as available" basis, without warranties of
               any kind, whether express or implied, including warranties of merchantability, fitness
@@ -227,7 +297,7 @@ const TermsOfServicePage: React.FC = () => {
 
           {/* Limitation of liability */}
           <section className="privacy-section">
-            <h2>14. Limitation of Liability</h2>
+            <h2>15. Limitation of Liability</h2>
             <p>
               To the maximum extent permitted by law, Voxlae and its operator will not be liable for
               any indirect, incidental, special, consequential, or punitive damages, or for any loss
@@ -240,7 +310,7 @@ const TermsOfServicePage: React.FC = () => {
 
           {/* Indemnification */}
           <section className="privacy-section">
-            <h2>15. Indemnification</h2>
+            <h2>16. Indemnification</h2>
             <p>
               You agree to indemnify and hold harmless Voxlae and its operator from any claims,
               damages, liabilities, and expenses (including reasonable legal fees) arising from your
@@ -251,7 +321,7 @@ const TermsOfServicePage: React.FC = () => {
 
           {/* Termination */}
           <section className="privacy-section">
-            <h2>16. Suspension &amp; Termination</h2>
+            <h2>17. Suspension &amp; Termination</h2>
             <p>
               You may stop using the Service and delete your account at any time. We may suspend or
               terminate your access if you violate these Terms, if required to protect the Service or
@@ -264,7 +334,7 @@ const TermsOfServicePage: React.FC = () => {
 
           {/* Changes */}
           <section className="privacy-section">
-            <h2>17. Changes to the Service &amp; Terms</h2>
+            <h2>18. Changes to the Service &amp; Terms</h2>
             <p>
               We may modify the Service and these Terms from time to time. When we make material
               changes to these Terms, we will update the "Last updated" date above and, where
@@ -275,7 +345,7 @@ const TermsOfServicePage: React.FC = () => {
 
           {/* Governing law */}
           <section className="privacy-section">
-            <h2>18. Governing Law &amp; Disputes</h2>
+            <h2>19. Governing Law &amp; Disputes</h2>
             <p>
               These Terms are governed by the laws of India, without regard to conflict-of-laws
               rules. You agree that the courts located in India will have exclusive jurisdiction over
@@ -286,12 +356,17 @@ const TermsOfServicePage: React.FC = () => {
 
           {/* Contact */}
           <section className="privacy-section">
-            <h2>19. Contact Us</h2>
+            <h2>20. Contact Us</h2>
             <p>
               If you have questions about these Terms, please contact us at:
             </p>
             <p className="privacy-contact">
               <a href="mailto:info@voxlae.com">info@voxlae.com</a>
+            </p>
+            <p>
+              For help with your account, billing or refunds, email{' '}
+              <a href="mailto:support@voxlae.com">support@voxlae.com</a> or see our{' '}
+              <Link to="/contact">contact page</Link>.
             </p>
           </section>
         </div>

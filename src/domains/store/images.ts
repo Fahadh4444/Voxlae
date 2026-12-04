@@ -12,11 +12,25 @@ export function isStoreImageDataUrl(value: string): boolean {
   if (!match || !match[2]) return false;
   let bytes: string;
   try { bytes = atob(match[2]); if (btoa(bytes) !== match[2]) return false; } catch { return false; }
+  return isRasterImage(bytes, match[1] as 'jpeg' | 'webp');
+}
+
+/** The image type of uploaded bytes, if they are a complete JPEG or WebP within the size limits. */
+export function uploadedImageType(data: Uint8Array): 'jpeg' | 'webp' | null {
+  let bytes = '';
+  for (let at = 0; at < data.length; at += 32_768) bytes += String.fromCharCode(...data.subarray(at, at + 32_768));
+  if (isRasterImage(bytes, 'webp')) return 'webp';
+  if (isRasterImage(bytes, 'jpeg')) return 'jpeg';
+  return null;
+}
+
+/** Checks a binary string's signature, structure and dimensions. */
+function isRasterImage(bytes: string, type: 'jpeg' | 'webp'): boolean {
   const byte = (at: number) => bytes.charCodeAt(at);
   const u16 = (at: number) => (byte(at) << 8) | byte(at + 1);
   const little = (at: number, count: number) => { let value = 0; for (let i = 0; i < count; i++) value += byte(at + i) * 2 ** (8 * i); return value; };
   let width = 0, height = 0;
-  if (match[1] === 'jpeg') {
+  if (type === 'jpeg') {
     if (bytes.length < 12 || byte(0) !== 255 || byte(1) !== 216 || byte(bytes.length - 2) !== 255 || byte(bytes.length - 1) !== 217) return false;
     let at = 2;
     while (at + 4 < bytes.length) {

@@ -29,7 +29,7 @@ const PrivacyPolicyPage: React.FC = () => {
             Back to Home
           </Link>
           <h1 className="privacy-title">Privacy Policy</h1>
-          <p className="privacy-updated">Last updated: December 2, 2026</p>
+          <p className="privacy-updated">Last updated: December 5, 2026</p>
         </header>
 
         <div className="privacy-content">
@@ -42,10 +42,11 @@ const PrivacyPolicyPage: React.FC = () => {
               voxlae.com and our related products and services (collectively, the "Service").
             </p>
             <p>
-              Voxlae is operated as a sole proprietorship based in India and registered under the
-              Government of India's Udyam (MSME) registration. Voxlae is a creator growth platform
-              that helps users connect their social media accounts, view analytics, and run
-              approved automations to grow their audience.
+              Voxlae is operated by Kasala Fahadh as a sole proprietorship based in India and
+              registered under the Government of India's Udyam (MSME) registration, and is responsible
+              for your information as described in this policy. Voxlae is a creator business workspace
+              that helps influencers and content creators build a public Store, run Instagram
+              comment-to-DM automations and use creator tools.
             </p>
             <p>
               By accessing or using the Service, you acknowledge that you have read and understood
@@ -59,11 +60,11 @@ const PrivacyPolicyPage: React.FC = () => {
           <section className="privacy-section">
             <h2>2. Scope</h2>
             <p>
-              This Policy applies to all users of the Service, including creators, freelancers,
-              brands, and visitors. It covers information we collect directly from you, information
-              we receive from third-party platforms you choose to connect (such as Instagram,
-              YouTube, and Google), and information generated automatically as you use the
-              Service.
+              This Policy applies to creators who use the Service and to people who visit a
+              creator's public Store or our website. It covers information we collect directly from
+              you, information we receive from third-party platforms you choose to connect (such as
+              Instagram, YouTube, and Google), and information generated automatically as you use
+              the Service.
             </p>
           </section>
 
@@ -77,9 +78,28 @@ const PrivacyPolicyPage: React.FC = () => {
                 details when you create a Voxlae account or sign in with Google.
               </li>
               <li>
-                <strong>Profile &amp; Role Information:</strong> Information you add to your profile,
-                the role you use on the platform (for example creator, freelancer, or brand), and
-                content you choose to publish, such as a freelancer profile.
+                <strong>Profile Information:</strong> Information you add to your profile, such as
+                your display name and content category.
+              </li>
+              <li>
+                <strong>Store Content:</strong> Everything you add to your Store, including your
+                name, bio, links, products, sessions, prices, theme choices and the photos you
+                upload. Uploaded photos are cropped and re-encoded in your browser (which removes
+                camera metadata such as location) and stored with our storage provider. Published
+                Store content is public.
+              </li>
+              <li>
+                <strong>Store Visitor Analytics:</strong> When someone visits a published Store, we
+                record a browser-session visit, clicks on Store items, the referring website's
+                hostname and a device category, so the creator can see aggregate analytics. We do
+                not store visitors' raw IP addresses for these analytics or identify individual
+                visitors.
+              </li>
+              <li>
+                <strong>Billing Information:</strong> If you subscribe to a plan, our payment partner
+                Razorpay collects and processes your payment details (card, UPI or bank). We do not
+                receive or store your full card, UPI or bank details. We keep your plan, subscription
+                status, Razorpay subscription and payment IDs, amounts and payment dates.
               </li>
               <li>
                 <strong>Connected Platform Data:</strong> When you connect a social account
@@ -249,12 +269,14 @@ const PrivacyPolicyPage: React.FC = () => {
             <ul className="privacy-list">
               <li>
                 <strong>Service providers:</strong> With vendors who process data on our behalf to
-                run the Service (for example, cloud hosting, database, and authentication providers),
-                under contracts that require them to protect your data and use it only for us.
+                run the Service, under terms that require them to protect your data and use it only
+                for us: Cloudflare (hosting, content delivery and photo storage), Supabase (database
+                hosting), Google Workspace (email), and Razorpay (payment processing for Voxlae
+                plans).
               </li>
               <li>
-                <strong>At your direction:</strong> When you choose to publish content (such as a
-                public freelancer profile) or run an automation that sends messages you configured.
+                <strong>At your direction:</strong> When you choose to publish content (such as your
+                public Store) or run an automation that sends messages you configured.
               </li>
               <li>
                 <strong>Legal &amp; safety:</strong> When required by law, legal process, or to
@@ -276,8 +298,11 @@ const PrivacyPolicyPage: React.FC = () => {
               that platform and delete or de-identify the associated data within a reasonable period.
               When you delete your account, we delete your personal data from our active systems,
               except where we are required to retain limited information to comply with legal
-              obligations, resolve disputes, or enforce our agreements. Backups are purged on a
-              rolling schedule.
+              obligations, resolve disputes, or enforce our agreements. Records of payments made to
+              Voxlae (plan, amount, date and Razorpay IDs) are kept for as long as Indian tax and
+              accounting law requires, without being linked to your deleted account. Photos you
+              upload are deleted when they are no longer used by your Store and when you delete your
+              account. Backups are purged on a rolling schedule.
             </p>
           </section>
 
@@ -357,9 +382,11 @@ const PrivacyPolicyPage: React.FC = () => {
           <section className="privacy-section">
             <h2>14. International Data Transfers</h2>
             <p>
-              We are based in India and may process and store information on servers located in India
-              or other countries. Where data is transferred across borders, we take steps to ensure
-              it remains protected consistent with this Policy and applicable law.
+              We are based in India. Our database is hosted in Japan, uploaded photos are stored in
+              Cloudflare's Asia-Pacific region, and the website is served through Cloudflare's global
+              network, so information may be processed in countries other than your own. Where data
+              is transferred across borders, we take steps to ensure it remains protected consistent
+              with this Policy and applicable law.
             </p>
           </section>
 
@@ -379,6 +406,14 @@ const PrivacyPolicyPage: React.FC = () => {
               <li>
                 <strong>YouTube APIs:</strong> To access your YouTube channel analytics and video
                 performance data when you connect your channel.
+              </li>
+              <li>
+                <strong>Razorpay:</strong> To process payments for Voxlae plans, including UPI
+                AutoPay mandates and card payments.
+              </li>
+              <li>
+                <strong>Cloudflare and Supabase:</strong> To host the website, database and uploaded
+                photos.
               </li>
             </ul>
             <p>
@@ -407,6 +442,10 @@ const PrivacyPolicyPage: React.FC = () => {
             </p>
             <p className="privacy-contact">
               <a href="mailto:info@voxlae.com">info@voxlae.com</a>
+            </p>
+            <p>
+              For account help or data deletion requests, email{' '}
+              <a href="mailto:support@voxlae.com">support@voxlae.com</a>.
             </p>
           </section>
         </div>

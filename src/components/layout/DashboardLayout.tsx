@@ -8,6 +8,8 @@ import VoxlaeLogo from '../common/VoxlaeLogo';
 import RoleSetupGate from '../setup/RoleSetupGate';
 import { useUser } from '@/context/UserContext';
 import { RoleStatus } from '@/api/types';
+import { BillingProvider, useBilling } from '@/context/BillingContext';
+import { PLAN_AREAS, PlanGate, PlanNotice } from '../billing/PlanGate';
 import '../../styles/components/DashboardLayout.css';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -39,7 +41,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   if (isAuthenticated && activeRoleStatus === RoleStatus.INCOMPLETE) return <RoleSetupGate />;
 
-  return (
+  return <BillingProvider enabled={isAuthenticated}>{(
     <div className={`vx-dashboard-layout${keyboardOpen?' vx-dashboard-layout--keyboard-open':''}`}>
       <a href="#workspace-content" className="vx-dashboard-layout__skip">Skip to content</a>
       <Sidebar />
@@ -49,8 +51,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <div className="vx-dashboard-layout__breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>{title}</strong></div>
           <Link href="/account" className="vx-dashboard-layout__profile" aria-label="Your account"><span>{Array.from(user?.name?.trim() || 'V')[0].toUpperCase()}</span><span>My account</span></Link>
         </header>
-        <main id="workspace-content" tabIndex={-1} className="vx-dashboard-layout__main">{children}</main>
+        <PlanNotice />
+        <main id="workspace-content" tabIndex={-1} className="vx-dashboard-layout__main"><PlanArea pathname={pathname}>{children}</PlanArea></main>
       </div>
     </div>
-  );
+  )}</BillingProvider>;
+}
+
+/** Store, DM and tools need a plan once the trial has ended. A billing status that failed to load never locks. */
+function PlanArea({ pathname, children }: { pathname: string; children: ReactNode }) {
+  const { status } = useBilling();
+  const locked = status && !status.hasAccess && PLAN_AREAS.some(area => pathname.startsWith(area));
+  return locked ? <PlanGate /> : <>{children}</>;
 }

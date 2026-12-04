@@ -22,7 +22,7 @@
 
 .privacy-header {
   padding: var(--vx-space-8) var(--vx-space-6);
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: radial-gradient(ellipse at 100% 0, #bd80592b, transparent 60%), linear-gradient(140deg, #091225, #142441);
   color: var(--vx-white);
   position: relative;
 }
@@ -54,11 +54,12 @@
   font-weight: 700;
   margin: 0 0 var(--vx-space-2) 0;
   line-height: 1.2;
+  color: #fff;
 }
 
 .privacy-updated {
   font-size: var(--vx-font-sm);
-  color: rgba(255, 255, 255, 0.8);
+  color: #b7c4d9;
   margin: 0;
 }
 
