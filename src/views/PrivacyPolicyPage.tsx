@@ -7,6 +7,7 @@
  */
 
 import React from 'react';
+import AnalyticsPreference from '@/components/analytics/AnalyticsPreference';
 import { Link } from '@/lib/router';
 import Seo from '../components/common/Seo';
 import '../styles/pages/PrivacyPolicy.css';
@@ -29,7 +30,7 @@ const PrivacyPolicyPage: React.FC = () => {
             Back to Home
           </Link>
           <h1 className="privacy-title">Privacy Policy</h1>
-          <p className="privacy-updated">Last updated: December 5, 2026</p>
+          <p className="privacy-updated">Last updated: December 8, 2026</p>
         </header>
 
         <div className="privacy-content">
@@ -259,6 +260,47 @@ const PrivacyPolicyPage: React.FC = () => {
             </p>
           </section>
 
+          <section className="privacy-section">
+            <h2>Public website analytics (Microsoft Clarity)</h2>
+            <p>
+              When enabled, we use Microsoft Clarity on selected public marketing, pricing, legal,
+              comparison, guide and tool-preview pages to understand navigation and repeat visits.
+              It is excluded from creator Stores and offers, sign-in and verification, creator
+              workspaces, account settings, payment flows, Instagram workflows and admin pages.
+              URLs with query parameters or unrecognised fragments are excluded. We do not send
+              account identities or custom advertising identifiers to Clarity. Page text, images,
+              forms and personal content are masked before collection; masking does not hide page URLs.
+            </p>
+            <p>
+              Clarity processes browser/device and interaction data. Where permitted by its regional
+              enforcement and your browser choices, its _clck cookie recognises returning browsers
+              and _clsk links page views into sessions. Microsoft may also use CLID, ANONCHK, MR,
+              MUID and SM cookies as described in its cookie documentation. A returning browser is
+              not proof of a unique person, creator activation or a sale. Our first-party Store
+              visit/click aggregates remain separate.
+            </p>
+            <p>
+              We do not show a universal consent popup or treat a visit or sign-in as consent.
+              Microsoft restricts tracking without a valid consent signal for visitors from the EEA,
+              UK and Switzerland. We do not send a consent grant; those visitors remain subject to
+              Microsoft's restricted, cookieless behavior. Vendor regional enforcement does not by
+              itself establish compliance with every local privacy requirement. We respect Global
+              Privacy Control, Do Not Track and the browser opt-out below by not loading Clarity.
+              Signed-in browsers and sensitive referrers are also excluded.
+            </p>
+            <p>
+              You can disable optional analytics in this browser below, or block its cookies using
+              browser controls. This choice is stored locally and does not change essential sign-in
+              or Store analytics. You can remove Clarity cookies through your browser settings.
+              Microsoft generally retains recordings for 30 days; selected or favourite recordings
+              can be retained for up to 9 months under its current retention policy. See{' '}
+              <a href="https://privacy.microsoft.com/privacystatement">Microsoft's Privacy Statement</a>,{' '}
+              <a href="https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-cookies">Clarity cookies</a>{' '}
+              and <a href="https://learn.microsoft.com/en-us/clarity/faq">Clarity's current limitations and retention</a>.
+            </p>
+            <AnalyticsPreference />
+          </section>
+
           {/* How We Share Information */}
           <section className="privacy-section">
             <h2>8. How We Share Information</h2>
@@ -272,7 +314,7 @@ const PrivacyPolicyPage: React.FC = () => {
                 run the Service, under terms that require them to protect your data and use it only
                 for us: Cloudflare (hosting, content delivery and photo storage), Supabase (database
                 hosting), Google Workspace (email), and Razorpay (payment processing for Voxlae
-                plans).
+                plans), and Microsoft Clarity (optional public website analytics, described above).
               </li>
               <li>
                 <strong>At your direction:</strong> When you choose to publish content (such as your

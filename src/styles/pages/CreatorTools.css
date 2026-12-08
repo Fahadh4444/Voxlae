@@ -149,7 +149,8 @@
 .ct-product-intro li { display:flex; align-items:center; gap:8px; color:var(--ct-muted); font-size:12px; line-height:1.8; }
 .ct-product-intro li svg { color:#b07b51; width:14px; height:14px; }
 .ct-product-intro .ct-primary-button { width:fit-content; text-decoration:none; padding-inline:20px; }
-.ct-product-intro>div>.ct-access-note { font-size:10px; line-height:1.9; max-width:370px; margin:16px 0 0; }
+.ct-product-intro>div>.ct-access-note { font-size:12px; line-height:1.9; max-width:370px; margin:16px 0 0; }
+.ct-access-note a { color:inherit; text-decoration:underline; text-underline-offset:3px; }
 .ct-product-example { min-width:0; display:flex; flex-direction:column; justify-content:center; padding:30px; border:1px solid #ffffff18; border-radius:17px; background:radial-gradient(ellipse at 100% 0,#d7ab7e25,transparent 70%),linear-gradient(145deg,#12213b,#1b2c48); }
 .ct-product-example>.ct-kicker { color:#c6a383; font-size:9px; margin-bottom:25px; }
 .ct-example-caption { padding:23px; border-radius:14px; background:#fff; box-shadow:0 5px 20px #0810211a; }

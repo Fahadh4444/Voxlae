@@ -45,3 +45,6 @@ export const FEATURES = {
    */
   automations: process.env.NEXT_PUBLIC_FEATURE_AUTOMATIONS === "true",
 } as const;
+
+/** Public, optional Microsoft Clarity project. Empty means no SDK or collection. */
+export const CLARITY_PROJECT_ID = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID ?? "";

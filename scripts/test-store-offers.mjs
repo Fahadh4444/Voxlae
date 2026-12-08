@@ -6,6 +6,8 @@ import { SignJWT } from 'jose';
 
 const database=new URL(process.env.DATABASE_URL);
 const origin=new URL(process.env.TEST_BASE_URL||'http://localhost:3000');
+// Workers previews can serve a production build whose canonical host differs from the test server.
+const siteOrigin=new URL(process.env.TEST_SITE_URL||origin.origin).origin;
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(database.hostname));
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
 const db=postgres(database.toString(),{max:1,prepare:false});
@@ -47,13 +49,13 @@ try {
   assert.ok(html.includes('₹499')&&html.includes('₹1,500'),'prices are shown');
   assert.ok(!html.includes('HIDDEN OFFER'));
   const list=jsonLd(html).find(value=>value['@graph'])['@graph'].find(node=>node['@type']==='ItemList');
-  assert.equal(list.itemListElement[0].url,`${origin.origin}/s/${slug}/o/${digitalId}`);
+  assert.equal(list.itemListElement[0].url,`${siteOrigin}/s/${slug}/o/${digitalId}`);
 
   let page=await get(`/s/${slug}/o/${digitalId}`);assert.equal(page.status,200);html=await page.text();
   for(const text of ['Preset pack','₹499','ZIP · 12 presets','Install guide','No refunds after download.','rzp.io'])assert.ok(html.includes(text),text);
   assert.ok(!html.includes('<b>not html</b>'),'creator text is escaped');
   assert.ok(html.includes(`href="/s/${slug}/go/${digitalId}"`),'buy action uses the tracked checkout redirect');
-  assert.ok(html.includes(`rel="canonical" href="${origin.origin}/s/${slug}/o/${digitalId}"`));
+  assert.ok(html.includes(`rel="canonical" href="${siteOrigin}/s/${slug}/o/${digitalId}"`));
   assert.match(html,/<meta name="robots" content="noindex, follow"/,'small stores stay out of search until eligible');
   const product=jsonLd(html).find(value=>value['@type']==='Product');
   assert.equal(product.offers.price,'499.00');assert.equal(product.offers.priceCurrency,'INR');
