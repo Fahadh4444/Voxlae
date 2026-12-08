@@ -6,6 +6,8 @@ import { SignJWT } from 'jose';
 
 const database=new URL(process.env.DATABASE_URL);
 const origin=new URL(process.env.TEST_BASE_URL||'http://localhost:3000');
+// Workers previews can serve a production build whose canonical host differs from the test server.
+const siteOrigin=new URL(process.env.TEST_SITE_URL||origin.origin).origin;
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(database.hostname));
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(origin.hostname));
 const db=postgres(database.toString(),{max:1,prepare:false});
@@ -37,7 +39,7 @@ try {
   store=await mutation('/api/store/publish',{version:store.version,publish:true});
   page=await get(`/s/${slug}?utm_source=check`);html=await page.text();
   assert.match(html,/<meta name="robots" content="index, follow"/);
-  assert.ok(html.includes(`rel="canonical" href="${origin.origin}/s/${slug}"`));
+  assert.ok(html.includes(`rel="canonical" href="${siteOrigin}/s/${slug}"`));
   const data=jsonLd(html).find(value=>value['@graph']?.some(node=>node['@type']==='ProfilePage'));
   assert.ok(data);assert.equal(data['@graph'][0].mainEntity.name,document.displayName);
   assert.equal(data['@graph'].find(node=>node['@type']==='ItemList').itemListElement.length,3);
