@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { cancelSubscription } from '@/api/billing';
 import { BILLING_PLANS, formatRupees } from '@/domains/billing/plans';
@@ -58,6 +59,6 @@ export default function BillingPanel() {
         <tbody>{status.payments.map(payment => <tr key={payment.id}><td>{longDate(payment.paidAt)}</td><td>{BILLING_PLANS[payment.plan].label}</td><td>{payment.currency === 'INR' ? formatRupees(payment.amount) : `${(payment.amount / 100).toFixed(2)} ${payment.currency}`}</td><td><code>{payment.id}</code></td></tr>)}</tbody>
       </table></div>
     </section>}
-    <p className="bl-fine bl-fine--page">Questions about billing or a refund? Email <a href="mailto:support@voxlae.com">support@voxlae.com</a>. Read the <a href="/refund-policy">refund and cancellation policy</a>.</p>
+    <p className="bl-fine bl-fine--page">Questions about billing or a refund? Email <a href="mailto:support@voxlae.com">support@voxlae.com</a>. Read the <Link href="/refund-policy">refund and cancellation policy</Link>.</p>
   </>;
 }

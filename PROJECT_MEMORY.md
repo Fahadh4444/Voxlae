@@ -1,8 +1,31 @@
 # Voxlae project memory
 
-Updated: **5 December 2026**. Read this before planning or changing the product.
+Updated: **8 December 2026**. Read this before planning or changing the product.
 
 This is the durable handoff for the creator-business pivot. It records founder decisions and the implementation reached in this conversation. Current user instructions take precedence. Verify code and environment state before claiming something is running, tested, migrated, committed, or deployed. Update this file after material product decisions or completed work; link to detailed documents instead of duplicating them.
+
+## Public analytics and policy audit — 8 December 2026
+
+The founder explicitly requested implementation and deployment of current RnD handoff **VX-H004**
+(including carried T06/T04). Owner: Codex, run R1. Implementation is complete locally; release state
+must be updated after deployment, not inferred from build success. Current privacy/terms views now
+replace the conflicting historical public HTML assets; legacy `.html` paths permanently redirect.
+Both public utility previews link current Creator pricing/trial details without prelaunch billing copy.
+
+Microsoft Clarity project **Voxlae**, website `https://voxlae.com`, public ID `zpw5zt7efa`, was created
+and verified in the founder's signed-in Clarity account after the founder requested using Ego Lite to
+obtain it. Strict masking was saved; native cookie/regional enforcement remains on; ads/GA integrations
+are disconnected. `NEXT_PUBLIC_CLARITY_PROJECT_ID` is a public build variable (empty disables it),
+configured locally and in Cloudflare Workers Builds. No global consent grant or popup is introduced.
+
+Selected public marketing pages only can load Clarity. Separate Next root layouts isolate all auth,
+creator Stores/offers and workspace pages; path/query navigation from tracked documents forces a full
+load, with terminal shutdown protecting delayed SDK downloads. Queries/unknown fragments, sensitive
+referrers, signed-in browsers, GPC/DNT and explicit opt-outs are excluded. All rendered content is masked.
+Clarity's native regional restrictions are preserved; this does not establish every region's legal
+requirements. Store session analytics, creator activation and Instagram DM remain separate and unchanged.
+See [implementation conventions](docs/CONVENTIONS.md#routing). Actual checks/revision/release evidence
+belong directly in the existing RnD `handoffs/packets/VX-H004.md`; no extra audit report was created here.
 
 ## Release — 5 December 2026
 

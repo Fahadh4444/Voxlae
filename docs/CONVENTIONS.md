@@ -31,6 +31,31 @@ Other Drizzle-specific traps already hit:
 - **`src/pages/` is the Pages Router convention.** Page components live in `src/views/`; putting them
   back under `src/pages/` makes Next try to route them.
 - **A `_folder` under `app/` is private** and excluded from routing.
+- **Marketing and product have separate root layouts.** `src/app/(marketing)/layout.tsx` alone
+  mounts optional Clarity; `src/app/(product)/layout.tsx` covers auth, customer Stores and the
+  workspace without it. Both reuse `DocumentLayout`. Next performs full document navigation
+  between roots, preventing a marketing SDK from observing private DOM. Do not move the
+  analytics loader into the shared document or `providers.tsx`. Within tracked marketing
+  documents, path/query changes also force a document load before the URL changes; approved
+  section fragments still work. Unknown routes remain an untracked redirect to `/`.
+- **Public analytics is optional.** Set public build variable `NEXT_PUBLIC_CLARITY_PROJECT_ID`
+  to the verified Voxlae project ID; empty/invalid means no loader. It is public, never a secret.
+  `src/lib/public-analytics.ts` explicitly allows known marketing paths on HTTPS `voxlae.com`
+  in production only. Queries, unknown fragments, sensitive referrers, authenticated browsers,
+  DNT/GPC, unreadable storage and `vx-analytics-opt-out=true` block it. External referrers with
+  any path beyond `/` are excluded because Clarity sends referrers without redaction.
+  The adapter emits no consent grant, custom user ID or event properties. Native Clarity
+  enforcement restricts EEA/UK/Swiss visits without opt-in; no custom geographic inference is
+  made. This vendor behavior is not a claim that every jurisdiction has identical requirements.
+  Keep project masking Strict, cookies under native regional enforcement, and ad/GA integrations
+  disconnected. HTML is explicitly masked as well. Stop installs a terminal SDK guard so delayed
+  tag/core downloads cannot restart collection. Opt-out persists per browser when storage permits;
+  a storage-write failure still stops this document and displays the persistence limitation.
+  Existing Store session aggregates and account activation milestones remain separate.
+  Deterministic checks: `node scripts/test-public-analytics.mjs` (no external analytics requests).
+  Canonical policy/preview smoke: `node scripts/test-public-policy-tools.mjs <origin>` using a
+  build with `NEXT_PUBLIC_SITE_URL=https://voxlae.com` (including Workers preview).
+
 - **The strangler rewrite in `next.config.ts` must be `fallback`, not `afterFiles`.** Match order is
   static → `afterFiles` → **dynamic** → `fallback`, so an `afterFiles` proxy beats every dynamic API
   route — silently, with a plausible-looking response from Spring.

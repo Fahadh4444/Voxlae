@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { SITE_URL } from "@/lib/env";
 import { LANDING_DESCRIPTION, LANDING_TITLE } from "@/content/landing";
-import Providers from "./providers";
+import Providers from "@/app/providers";
 import "@/theme/global.css";
 import "@/styles/Mobile.css";
 
@@ -66,14 +66,15 @@ export const viewport: Viewport = {
  */
 const THEME_PREPAINT = `(function(){try{var p=localStorage.getItem('vx-theme');var d=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;var r=(p==='dark'||p==='light')?p:(d?'dark':'light');var e=document.documentElement;e.setAttribute('data-theme',r);e.style.colorScheme=r;}catch(e){}})();`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function DocumentLayout({ children, analytics }: { children: React.ReactNode; analytics?: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html lang="en" className={inter.variable} suppressHydrationWarning data-clarity-mask="true">
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_PREPAINT }} />
       </head>
       <body>
         <Providers>{children}</Providers>
+        {analytics}
       </body>
     </html>
   );

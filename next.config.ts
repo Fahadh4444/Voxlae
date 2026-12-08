@@ -12,6 +12,12 @@ import type { NextConfig } from "next";
  * 404, and hiding exactly the kind of gap that seam existed to surface.
  */
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      { source: '/privacy.html', destination: '/privacy', permanent: true },
+      { source: '/terms.html', destination: '/terms', permanent: true },
+    ];
+  },
   async headers() {
     const privateRoutes = ['/signup', '/signin', '/email-verification', '/select-role', '/account', '/admin/:path*', '/influencer/:path*', '/brand/:path*', '/freelancer/:path*', '/f/:path*'];
     return [

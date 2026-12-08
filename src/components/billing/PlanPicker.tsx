@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { confirmSubscription, startSubscription } from '@/api/billing';
 import { BILLING_PLANS, firstChargeAt, formatRupees, yearlyPerMonth, PLAN_FEATURES, type BillingPlan } from '@/domains/billing/plans';
@@ -61,7 +62,7 @@ export default function PlanPicker({ heading = 'Voxlae Creator' }: { heading?: s
       <button type="button" className="ws-button ws-button--primary bl-subscribe" onClick={subscribe} disabled={busy}>{busy ? 'Opening secure checkout…' : `Subscribe · ${formatRupees(option.amount)}/${option.period}`}</button>
     </>}
     <p className="bl-fine">
-      Prices include applicable taxes. Payments are processed securely by Razorpay (UPI, cards, netbanking). Razorpay’s checkout shows a final date years away: that is how long the plan can renew at most, not a commitment. Cancel anytime from Account → Billing. See our <a href="/refund-policy">refund policy</a>.
+      Prices include applicable taxes. Payments are processed securely by Razorpay (UPI, cards, netbanking). Razorpay’s checkout shows a final date years away: that is how long the plan can renew at most, not a commitment. Cancel anytime from Account → Billing. See our <Link href="/refund-policy">refund policy</Link>.
     </p>
   </div>;
 }
