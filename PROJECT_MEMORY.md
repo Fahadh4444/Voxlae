@@ -7,8 +7,9 @@ This is the durable handoff for the creator-business pivot. It records founder d
 ## Public analytics and policy audit — 8 December 2026
 
 The founder explicitly requested implementation and deployment of current RnD handoff **VX-H004**
-(including carried T06/T04). Owner: Codex, run R1. Implementation is complete locally; release state
-must be updated after deployment, not inferred from build success. Current privacy/terms views now
+(including carried T06/T04). Owner: Codex, run R1. Implementation shipped in **PR #10**, merge `e35570f`, through Cloudflare Workers Builds
+(build `75fd97b9-4f57-4b63-9254-11c8fab11374`, Worker version
+`442f1c30-d871-45d7-83c2-735d8fbb9f50`, 100% deployment on 8 December). Current privacy/terms views now
 replace the conflicting historical public HTML assets; legacy `.html` paths permanently redirect.
 Both public utility previews link current Creator pricing/trial details without prelaunch billing copy.
 
@@ -24,6 +25,16 @@ load, with terminal shutdown protecting delayed SDK downloads. Queries/unknown f
 referrers, signed-in browsers, GPC/DNT and explicit opt-outs are excluded. All rendered content is masked.
 Clarity's native regional restrictions are preserved; this does not establish every region's legal
 requirements. Store session analytics, creator activation and Instagram DM remain separate and unchanged.
+Live checks passed for canonical policies/legacy redirects, current preview copy/pricing navigation,
+390px/desktop layout, one public SDK load and collection response (204), masked synthetic payload,
+GPC/DNT/opt-out, sensitive query/hash and full document navigation into untracked sign-in/private
+routes. The tested browser received native analytics/ad storage **denied** and set neither _clck nor
+_clsk on reload. **Permitted-region persistent return recognition and later distinct-session dashboard
+reporting remain unverified and RnD-owned**; no artificial consent or geography was sent to force them.
+This is released instrumentation, not evidence of improved retention. Full local integration/checks
+passed; focused Workers auth/Store/SEO/offer/address/activation checks passed. The existing media test
+expects Node filesystem storage and cannot assert Workers R2 by that path. GitHub CI could not start
+because of the existing account billing lock; local checks supplied actual execution evidence.
 See [implementation conventions](docs/CONVENTIONS.md#routing). Actual checks/revision/release evidence
 belong directly in the existing RnD `handoffs/packets/VX-H004.md`; no extra audit report was created here.
 
