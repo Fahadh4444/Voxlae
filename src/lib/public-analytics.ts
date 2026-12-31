@@ -4,6 +4,7 @@ const MARKETING_PATHS = new Set([
   '/compare', '/compare/voxlae-vs-linkdm', '/manychat-alternative', '/linktree-alternative',
   '/instagram-comment-to-dm', '/link-in-bio-store', '/guides/instagram-comment-to-dm',
   '/tools', '/tools/comment-keyword-generator', '/tools/engagement-rate-calculator',
+  '/tools/changeable-links',
 ]);
 const PUBLIC_FRAGMENTS = new Set([
   '', '#creator-page', '#instagram-dm', '#tools', '#how-it-works', '#for-creators',

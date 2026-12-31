@@ -5,6 +5,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const { slug } = await params;
   const tools = {
     'tools/comment-keyword-generator': {heading:'Write your next “comment for the link” caption.',eyebrow:'CREATOR TOOL'},
+    'tools/changeable-links': {heading:'A short link you can change after you print it.',eyebrow:'FREE TOOL'},
     'tools/engagement-rate-calculator': {heading:'Calculate engagement for one post.',eyebrow:'CREATOR TOOL'},
   };
   const entry = Object.entries({...MARKETING_PAGES,...tools}).find(([path]) => path.replaceAll('/', '--') === slug || (path.startsWith('tools/') && path.slice(6)===slug));

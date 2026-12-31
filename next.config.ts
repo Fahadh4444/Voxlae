@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 /**
- * No rewrites.
+ * No proxy rewrites. The only rewrite is a local one for changeable links.
  *
  * This file used to hold the strangler seam: a `fallback` rewrite sending every `/api/*` path Next did
  * not serve on to Spring. It was removed once every endpoint the frontend calls was served here —
@@ -17,6 +17,11 @@ const nextConfig: NextConfig = {
       { source: '/privacy.html', destination: '/privacy', permanent: true },
       { source: '/terms.html', destination: '/terms', permanent: true },
     ];
+  },
+  async rewrites() {
+    // QR codes hold the link in capitals (HTTPS://VOXLAE.COM/R/CODE) because that makes a simpler
+    // code. File-system routes are case-sensitive, so send /R/ to the /r/ route.
+    return { beforeFiles: [{ source: '/R/:code', destination: '/r/:code' }], afterFiles: [], fallback: [] };
   },
   async headers() {
     const privateRoutes = ['/signup', '/signin', '/email-verification', '/select-role', '/account', '/admin/:path*', '/influencer/:path*', '/brand/:path*', '/freelancer/:path*', '/f/:path*'];

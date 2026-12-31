@@ -1,0 +1,75 @@
+/* Changeable links: the workspace tool, the report form and the admin review list. */
+.cl-stack,.cl-link,.cl-report-page,.cl-search,.cl-list { --cl-ink:var(--ws-ink,#13213a); --cl-muted:var(--ws-muted,#647083); --cl-line:var(--ws-border,#e6e7e9); --cl-surface:var(--ws-card,#fff); --cl-soft:var(--ws-soft,#f7f8fa); --cl-danger:#b3372b; }
+.cl-stack { display:grid; gap:36px; }
+.cl-panel { padding:26px; border:1px solid var(--cl-line); border-radius:18px; background:var(--cl-surface); color:var(--cl-ink); min-width:0; }
+.cl-panel h2 { font-size:20px; line-height:1.4; font-weight:600; }
+.cl-panel p { margin:0; font-size:14px; line-height:1.7; color:var(--cl-muted); }
+.cl-create { display:grid; gap:20px; }
+.cl-create__fields { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; gap:14px; align-items:end; }
+.cl-create__fields .ct-primary-button { width:auto; min-height:49px; padding-inline:24px; white-space:nowrap; font-size:14px; }
+.cl-stack label,.cl-edit label { display:grid; gap:8px; min-width:0; font-size:13px; line-height:1.5; font-weight:600; color:var(--cl-ink); }
+.cl-stack label em,.cl-edit label em { font-style:normal; font-weight:400; color:var(--cl-muted); }
+.cl-stack input,.cl-edit :is(input,select,textarea),.cl-search input { width:100%; min-width:0; min-height:49px; padding:12px 14px; border:1px solid var(--cl-line); border-radius:10px; background:var(--cl-soft); color:var(--cl-ink); font:inherit; font-size:16px; font-weight:400; }
+.cl-edit textarea { resize:vertical; }
+.cl-stack input:disabled { opacity:.6; }
+.cl-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.cl-heading h2 { font-size:20px; font-weight:600; }
+.cl-heading span { color:var(--cl-muted); font-size:13px; }
+.cl-list { display:grid; gap:14px; margin:0; padding:0; list-style:none; }
+.cl-empty { display:grid; justify-items:start; gap:14px; }
+.cl-link { display:grid; gap:14px; }
+.cl-link__top { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.cl-link__name { display:grid; gap:4px; min-width:0; color:var(--cl-ink); }
+.cl-link__name strong { font-size:17px; font-weight:600; overflow-wrap:anywhere; }
+.cl-link__name span { font-size:13px; color:var(--cl-muted); overflow-wrap:anywhere; }
+.cl-link__name code { font-size:14px; overflow-wrap:anywhere; }
+.cl-link .cl-link__to { overflow-wrap:anywhere; }
+.cl-link__to a { color:var(--cl-ink); text-decoration:underline; text-underline-offset:3px; }
+.cl-link__to b { color:var(--cl-ink); font-weight:500; }
+.cl-link__scans strong { color:var(--cl-ink); font-weight:600; }
+.cl-status { flex:none; padding:4px 11px; border-radius:20px; font-size:12px; font-weight:600; text-transform:capitalize; color:#27624c; background:#e2f3eb; }
+.cl-status--paused { color:#7a5418; background:#fbeed6; }
+.cl-status--blocked { color:#97281d; background:#fbe3e0; }
+.cl-actions { display:flex; flex-wrap:wrap; gap:9px; }
+.cl-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:9px 15px; border:1px solid var(--cl-line); border-radius:10px; background:var(--cl-soft); color:var(--cl-ink); font:inherit; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; }
+.cl-button:hover:not(:disabled) { border-color:#d19f7b; }
+.cl-button:disabled { opacity:.6; cursor:wait; }
+.cl-button svg { width:15px; height:15px; }
+.cl-button--main { color:#17243b; background:#ffad78; border-color:#ffa369; }
+.cl-button--danger { color:#fff; background:var(--cl-danger); border-color:var(--cl-danger); }
+.cl-edit,.cl-confirm { display:grid; gap:16px; }
+.cl-panel p.cl-problem,.cl-problem { margin:0; color:var(--cl-danger,#b3372b); font-size:14px; line-height:1.6; }
+.cl-problem a { color:inherit; }
+.cl-panel p.cl-hint { font-size:13px; }
+.cl-example { display:grid; justify-items:center; gap:12px; text-align:center; }
+.cl-example code { padding:14px 18px; border-radius:12px; background:#fff; color:#17243b; font-size:16px; overflow-wrap:anywhere; }
+.cl-example>span { color:#c6a383; }
+.cl-example p { margin:0; color:#d2e1f9; font-size:14px; }
+.cl-example s { color:#8194b1; }
+.cl-report { color:var(--ct-muted); font-size:13px; }
+.cl-report a { color:var(--ct-ink); text-decoration:underline; text-underline-offset:3px; }
+.cl-report-page { max-width:640px; }
+.cl-report-page h1 { font-size:clamp(32px,5vw,44px); line-height:1.15; font-weight:700; }
+.cl-report-page>p { margin:16px 0 26px; color:var(--ct-muted); font-size:16px; line-height:1.7; }
+.cl-report-page>.cl-panel { margin-top:26px; }
+.cl-search { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 22px; }
+.cl-search label { font-size:13px; font-weight:600; color:var(--cl-ink); }
+.cl-search input { flex:1 1 220px; max-width:360px; }
+.cl-reports { margin:0; padding-left:18px; color:var(--cl-muted); font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
+.cl-button:focus-visible,:is(.cl-stack,.cl-edit,.cl-search) :is(input,select,textarea):focus-visible { outline:3px solid #d68a56; outline-offset:2px; }
+
+/* Free tools sit in their own group on the tools page. */
+.ct-group { margin-top:40px; }
+.ct-group:first-of-type { margin-top:0; }
+.ct-group__title { font-size:22px; font-weight:650; margin:0 0 6px!important; }
+.ct-group>p { margin:0 0 20px; color:var(--ct-muted); font-size:14px; line-height:1.7; }
+.ct-card__art--link { flex-direction:column; justify-content:center; gap:12px; background:radial-gradient(ellipse at 100% 0,#9fd0b655,transparent 70%),#e4f1ea; border:1px solid #cfe3d8; }
+.ct-card__art--link code { padding:11px 16px; border-radius:11px; background:#fff; color:#234a3b; font-size:15px; box-shadow:0 8px 24px #2a5a4320; }
+.ct-card__art--link span { color:#4c7363; font-size:13px; }
+.ct-card__art--link s { opacity:.65; }
+.ct-card--sage { background:linear-gradient(140deg,#f0f8f3,#fcfefd 80%); border-color:#d8e8df; }
+.ct-card--sage .ct-icon { color:#33705a; background:#e2f1e9; border-color:#8cbba355; }
+.ct-card--sage .ct-tool-label,.ct-card--sage .ct-card__bottom { color:#2f6a54; }
+.ct-card--sage .ct-card__bottom { border-color:#9bc4b066; }
+@media(max-width:900px) { .cl-create__fields { grid-template-columns:1fr; } .cl-create__fields .ct-primary-button { width:100%; } }
+@media(max-width:600px) { .cl-panel { padding:20px; border-radius:15px; } .cl-link .cl-actions>.cl-button { flex:1 1 calc(50% - 9px); } .cl-link .cl-actions>.cl-button--main:first-child { flex-basis:100%; } }

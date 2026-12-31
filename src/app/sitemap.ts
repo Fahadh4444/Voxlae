@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/terms`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${SITE_URL}/tools/comment-keyword-generator`, lastModified: '2026-11-12', changeFrequency: 'monthly', priority: 0.6 },
     { url: `${SITE_URL}/tools/engagement-rate-calculator`, lastModified: '2026-11-12', changeFrequency: 'monthly', priority: 0.6 },
+    { url: `${SITE_URL}/tools/changeable-links`, lastModified: '2026-12-31', changeFrequency: 'monthly', priority: 0.6 },
     ...stores.map(({ slug, updatedAt }) => ({ url: `${SITE_URL}/s/${slug}`, lastModified: updatedAt, changeFrequency: 'weekly' as const, priority: 0.7 })),
   ];
 }

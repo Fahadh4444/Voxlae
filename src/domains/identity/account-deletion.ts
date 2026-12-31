@@ -113,6 +113,10 @@ export async function deleteAccount(userId: number): Promise<DeletionResult | nu
     await tx.execute(sql`DELETE FROM jwt_refresh_tokens WHERE user_id = ${userId}`);
     await tx.execute(sql`DELETE FROM connected_accounts WHERE user_id = ${userId}`);
 
+    // Changeable links stop at once. Their codes may be printed somewhere, so the empty rows stay and
+    // the codes are never given to anyone else; everything the user entered is removed.
+    await tx.execute(sql`UPDATE short_links SET user_id=NULL, status='deleted', destination=NULL, label='', scans=0 WHERE user_id = ${userId}`);
+
     // Cascades (in both schemas) to user_roles, the freelancer/brand/creator profiles and their
     // children, and ig_automation_connections with its automations.
     await tx.execute(sql`DELETE FROM users WHERE user_id = ${userId}`);

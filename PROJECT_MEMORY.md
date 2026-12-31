@@ -1,8 +1,27 @@
 # Voxlae project memory
 
-Updated: **8 December 2026**. Read this before planning or changing the product.
+Updated: **1 January 2027**. Read this before planning or changing the product.
 
 This is the durable handoff for the creator-business pivot. It records founder decisions and the implementation reached in this conversation. Current user instructions take precedence. Verify code and environment state before claiming something is running, tested, migrated, committed, or deployed. Update this file after material product decisions or completed work; link to detailed documents instead of duplicating them.
+
+## Changeable links (free tool) — released 1 January 2027
+
+The founder asked for a short link whose destination can be changed after a QR code is printed, listed under
+**Free tools**, and then to deploy it. Shipped from `feat/changeable-links` through a PR to `prod` (Workers Builds).
+Production was migrated V55 → V56 before the merge; the change only adds two tables. Executor: Claude Code.
+
+- **Founder decision:** this tool is free for every account, before, during and after a trial or plan. The caption
+  builder and engagement calculator stay in the subscription, so the "do not market as free" rule still covers those two.
+- Links look like `voxlae.com/r/K7M4PX`. `/s/` belongs to creator Stores. `/R/` also works, because QR codes written in
+  capitals need fewer squares. Redirects are 302 and `no-store`, so a changed destination applies to the next scan.
+- **Printed codes depend on `voxlae.com/r/*` staying alive.** Never reuse a code: deleting a link or its owner's account
+  empties the row but keeps the code.
+- Misuse limits: sign-in required, 10 links per account, 20 new links a day, public `/report-link`, and blocking in
+  `/admin/links`. Only an open count is kept; nothing about the person scanning is stored.
+- "Make QR code" opens SystemDecoder's `/tools/qr-code-generator`, so that tool must stay live.
+- **Open founder decision:** production access is still invite-only, so only invited accounts can make links.
+- Tests: `scripts/test-links.mjs` (also part of `scripts/run-integration.mjs`). A paper print scanned with real phones is
+  still unverified, and the privacy policy does not mention these links yet.
 
 ## Public analytics and policy audit — 8 December 2026
 
@@ -70,7 +89,7 @@ Release evidence and limitations: [2 December release record](docs/releases/2026
 - **No AI product features.** Legacy code or AI SDK dependencies do not change that decision.
 - Keep the **original fox logo**. A logo redesign was tried and explicitly reverted; revisit only when asked.
 - Core message: **“Turn your influence into your own business.”** Do not reduce positioning to “one link in bio.”
-- Founder packaging direction: a Voxlae subscription should unlock the tools. **Do not market the creator utilities as free or as requiring no signup.** Pricing, billing integration and paid-entitlement enforcement remain unimplemented; current workspace authentication is not proof of a subscription.
+- Founder packaging direction: a Voxlae subscription should unlock the tools. **Do not market the caption builder or engagement calculator as free or as requiring no signup** (changeable links are free, see above). Pricing, billing integration and paid-entitlement enforcement remain unimplemented; current workspace authentication is not proof of a subscription.
 - SuperProfile is a reference for the Store workspace/customization, Wishlink for recommendation-oriented stores, and Topmate for future bookings/services. Build Voxlae's own coherent experience, not a visual clone.
 - TrustMRR and competitor research are research inputs, not verified revenue evidence. No competitor earnings, market size, pricing, or growth assumptions have been established here as facts.
 
@@ -252,6 +271,7 @@ The founder now wants a subscription that opens the tools; this is the current p
 | Database | `db/migration/V49__single_creator_workspace.sql`, `V50__creator_stores.sql`, `src/db/schema.ts` |
 | Marketing copy/SEO | `src/app/page.tsx`, `src/views/Home.tsx`, `src/content/landing.ts`, `src/app/sitemap.ts` |
 | Marketing resources/tools | `src/content/marketing.ts`, `src/components/marketing/`, `src/app/tools/`, `src/styles/pages/Marketing.css` |
+| Changeable links | `src/domains/links/`, `src/app/(product)/r/[code]/`, `src/app/api/links/`, `src/components/links/`, `db/migration/V56__short_links.sql` |
 | Store search/sharing | `src/domains/store/seo.ts`, `src/app/s/[slug]/page.tsx`, `src/app/og/s/[slug]/route.tsx` |
 | Billing | `docs/billing.md`, `src/domains/billing/`, `src/app/api/billing/`, `src/app/webhooks/razorpay/`, `src/components/billing/`, `db/migration/V55__creator_billing.sql` |
 | Reliability/auth/activation | `docs/reliability-and-activation.md`, `src/domains/activation/`, `src/app/admin/activation/`, `db/migration/V51__signup_challenges.sql`, `V52__creator_activation.sql` |
