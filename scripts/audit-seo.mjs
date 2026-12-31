@@ -1,7 +1,7 @@
 /** Read-only weekly snapshot. No credentials, submissions, crawling or analytics requests. */
 import { writeFile } from 'node:fs/promises';
 const base = new URL(process.argv[2] || 'http://localhost:3000');
-const paths = ['/', '/tools', '/compare', '/instagram-comment-to-dm', '/link-in-bio-store', '/manychat-alternative', '/linktree-alternative', '/compare/voxlae-vs-linkdm', '/guides/instagram-comment-to-dm', '/tools/comment-keyword-generator', '/tools/engagement-rate-calculator', '/privacy', '/terms', '/signup', '/signin', '/account', '/email-verification', '/s/weekly-audit-unclaimed-store', '/robots.txt', '/sitemap.xml'];
+const paths = ['/', '/tools', '/compare', '/instagram-comment-to-dm', '/link-in-bio-store', '/manychat-alternative', '/linktree-alternative', '/compare/voxlae-vs-linkdm', '/guides/instagram-comment-to-dm', '/tools/comment-keyword-generator', '/tools/engagement-rate-calculator', '/tools/changeable-links', '/privacy', '/terms', '/signup', '/signin', '/account', '/email-verification', '/s/weekly-audit-unclaimed-store', '/robots.txt', '/sitemap.xml'];
 if(base.hostname==='voxlae.com') paths.push('http://voxlae.com/','http://www.voxlae.com/','https://www.voxlae.com/');
 const htmlText = value => value.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const attribute = (html, tag, attribute, value, target) => {

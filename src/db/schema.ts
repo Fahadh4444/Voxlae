@@ -821,6 +821,25 @@ export const storeClicks = pgTable('store_clicks', {
   clickedAt:timestamp('clicked_at',{withTimezone:true,mode:'string'}).defaultNow().notNull(),
 },t=>[unique().on(t.storeId,t.visitId,t.itemId),foreignKey({columns:[t.storeId,t.visitId],foreignColumns:[storeVisits.storeId,storeVisits.visitId]}).onDelete('cascade'),index('idx_store_clicks_date').on(t.storeId,t.clickedAt)]).enableRLS();
 
+export const shortLinks = pgTable('short_links', {
+  code: varchar({length:6}).primaryKey(),
+  userId: bigint('user_id', {mode:'number'}).references(()=>users.userId,{onDelete:'set null'}),
+  label: varchar({length:60}).default('').notNull(),
+  destination: varchar({length:2000}),
+  status: varchar({length:10}).default('active').notNull(),
+  scans: bigint({mode:'number'}).default(0).notNull(),
+  createdAt: timestamp('created_at',{withTimezone:true,mode:'string'}).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at',{withTimezone:true,mode:'string'}).defaultNow().notNull(),
+},t=>[index('short_links_user_id_idx').on(t.userId,t.createdAt)]).enableRLS();
+export const shortLinkReports = pgTable('short_link_reports', {
+  id: bigserial({mode:'number'}).primaryKey(),
+  code: varchar({length:6}).notNull().references(()=>shortLinks.code,{onDelete:'cascade'}),
+  reason: varchar({length:20}).notNull(),
+  details: varchar({length:500}).default('').notNull(),
+  resolvedAt: timestamp('resolved_at',{withTimezone:true,mode:'string'}),
+  createdAt: timestamp('created_at',{withTimezone:true,mode:'string'}).defaultNow().notNull(),
+}).enableRLS();
+
 export const signupChallenges = pgTable("signup_challenges", {
   id: uuid().primaryKey().notNull(),
   email: varchar({ length: 255 }).notNull(),

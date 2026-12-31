@@ -4,3 +4,8 @@ export const CREATOR_TOOLS = [
 ] as const;
 
 export type CreatorToolSlug = typeof CREATOR_TOOLS[number]['slug'];
+
+/** Free with any account: no plan, and still available after a trial ends. */
+export const FREE_TOOLS = [
+  { slug: 'changeable-links', title: 'Changeable links', heading: 'One link.\nGo anywhere, anytime.', description: 'A short link you can point somewhere new whenever you like. Made for QR codes on things you print.', icon: 'link', accent: 'sage', action: 'Make a link' },
+] as const;

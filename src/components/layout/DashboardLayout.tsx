@@ -9,7 +9,7 @@ import RoleSetupGate from '../setup/RoleSetupGate';
 import { useUser } from '@/context/UserContext';
 import { RoleStatus } from '@/api/types';
 import { BillingProvider, useBilling } from '@/context/BillingContext';
-import { PLAN_AREAS, PlanGate, PlanNotice } from '../billing/PlanGate';
+import { needsPlan, PlanGate, PlanNotice } from '../billing/PlanGate';
 import '../../styles/components/DashboardLayout.css';
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
@@ -61,6 +61,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 /** Store, DM and tools need a plan once the trial has ended. A billing status that failed to load never locks. */
 function PlanArea({ pathname, children }: { pathname: string; children: ReactNode }) {
   const { status } = useBilling();
-  const locked = status && !status.hasAccess && PLAN_AREAS.some(area => pathname.startsWith(area));
+  const locked = status && !status.hasAccess && needsPlan(pathname);
   return locked ? <PlanGate /> : <>{children}</>;
 }
